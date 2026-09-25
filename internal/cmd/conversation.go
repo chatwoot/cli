@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -192,8 +194,8 @@ func (c *ConvMessagesCmd) Run(app *App) error {
 // process holds the lock, it fails fast instead of waiting: a queued duplicate
 // would still fire after the holder finishes, which is exactly what the lock
 // exists to prevent.
-func withConvLock(id int, fn func() error) error {
-	lk, err := lock.AcquireConversation(id)
+func withConvLock(app *App, id int, fn func() error) error {
+	lk, err := lock.AcquireConversation(convLockScope(app), id)
 	if err != nil {
 		if errors.Is(err, lock.ErrLocked) {
 			return fmt.Errorf("conversation %d: another chatwoot command is already running on this conversation; try again in a moment", id)
@@ -217,6 +219,15 @@ func printWriteResult(app *App, id int, result any, text string) {
 	}
 }
 
+// convLockScope names the account a conversation lock belongs to, since the
+// same conversation ID on two accounts is two different conversations.
+func convLockScope(app *App) string {
+	if app == nil || app.Account == nil {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s#%d", strings.TrimRight(app.Account.BaseURL, "/"), app.Account.ID)))
+	return hex.EncodeToString(sum[:6])
+}
 // -- reply --------------------------------------------------------------------
 
 type ConvReplyCmd struct {
@@ -234,7 +245,7 @@ func (c *ConvReplyCmd) Run(app *App) error {
 	if err := c.checkRecipientFlags(); err != nil {
 		return err
 	}
-	return withConvLock(c.ID, func() error {
+	return withConvLock(app, c.ID, func() error {
 		recipients, err := c.recipients(app)
 		if err != nil {
 			return err
@@ -276,7 +287,7 @@ type ConvResolveCmd struct {
 }
 
 func (c *ConvResolveCmd) Run(app *App) error {
-	return withConvLock(c.ID, func() error {
+	return withConvLock(app, c.ID, func() error {
 		return setStatus(app, c.ID, "resolved", nil)
 	})
 }
@@ -286,7 +297,7 @@ type ConvOpenCmd struct {
 }
 
 func (c *ConvOpenCmd) Run(app *App) error {
-	return withConvLock(c.ID, func() error {
+	return withConvLock(app, c.ID, func() error {
 		return setStatus(app, c.ID, "open", nil)
 	})
 }
@@ -296,7 +307,7 @@ type ConvPendingCmd struct {
 }
 
 func (c *ConvPendingCmd) Run(app *App) error {
-	return withConvLock(c.ID, func() error {
+	return withConvLock(app, c.ID, func() error {
 		return setStatus(app, c.ID, "pending", nil)
 	})
 }
@@ -315,7 +326,7 @@ func (c *ConvSnoozeCmd) Run(app *App) error {
 		}
 		until = &ts
 	}
-	return withConvLock(c.ID, func() error {
+	return withConvLock(app, c.ID, func() error {
 		return setStatus(app, c.ID, "snoozed", until)
 	})
 }
@@ -382,7 +393,7 @@ func (c *ConvAssignCmd) Run(app *App) error {
 	// a lock conflict must surface before any request, not as a masked lookup
 	// error or a delayed failure.
 	var agentPtr *int
-	if err := withConvLock(c.ID, func() error {
+	if err := withConvLock(app, c.ID, func() error {
 		if c.Agent != "" {
 			id, err := resolveAgent(app, c.Agent)
 			if err != nil {
@@ -420,7 +431,7 @@ type ConvUnassignCmd struct {
 }
 
 func (c *ConvUnassignCmd) Run(app *App) error {
-	if err := withConvLock(c.ID, func() error {
+	if err := withConvLock(app, c.ID, func() error {
 		return app.Client.Conversations().Unassign(c.ID)
 	}); err != nil {
 		return err
@@ -447,7 +458,7 @@ func (c *ConvLabelCmd) Run(app *App) error {
 		}
 	}
 	var saved []string
-	if err := withConvLock(c.ID, func() error {
+	if err := withConvLock(app, c.ID, func() error {
 		var err error
 		saved, err = app.Client.Labels(c.ID).Add(flat)
 		return err
@@ -471,7 +482,7 @@ func (c *ConvPriorityCmd) Run(app *App) error {
 	if value == "none" {
 		value = ""
 	}
-	if err := withConvLock(c.ID, func() error {
+	if err := withConvLock(app, c.ID, func() error {
 		return app.Client.Conversations().UpdatePriority(c.ID, value)
 	}); err != nil {
 		return err
