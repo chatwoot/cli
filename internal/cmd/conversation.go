@@ -205,6 +205,19 @@ func withConvLock(id int, fn func() error) error {
 	return fn()
 }
 
+// printWriteResult reports a finished write: the id in quiet mode, result with
+// -o json, and text otherwise.
+func printWriteResult(app *App, id int, result any, text string) {
+	switch {
+	case app.Printer.Quiet:
+		_, _ = fmt.Fprintln(app.Printer.Writer, id)
+	case app.Printer.Format == "json":
+		app.Printer.PrintJSON(result)
+	default:
+		_, _ = fmt.Fprintln(app.Printer.Writer, text)
+	}
+}
+
 // -- reply --------------------------------------------------------------------
 
 type ConvReplyCmd struct {
@@ -233,10 +246,10 @@ func (c *ConvReplyCmd) Run(app *App) error {
 		}
 
 		if c.DryRun {
+			// Quiet mode prints the message ID, and a dry run has none.
 			if !app.Printer.Quiet {
-				fmt.Printf("Would send %s on conversation %d.\n", kind, c.ID)
-				printRecipients(recipients)
-				fmt.Println("Dry run, nothing was sent.")
+				text := fmt.Sprintf("Would send %s on conversation %d.", kind, c.ID)
+				printWriteResult(app, c.ID, c.dryRunResult(recipients), text+recipientLines(recipients)+"\nDry run, nothing was sent.")
 			}
 			return nil
 		}
@@ -251,12 +264,8 @@ func (c *ConvReplyCmd) Run(app *App) error {
 		if err != nil {
 			return err
 		}
-		if app.Printer.Quiet {
-			fmt.Println(msg.ID)
-			return nil
-		}
-		fmt.Printf("Sent %s on conversation %d (message %d).\n", kind, c.ID, msg.ID)
-		printRecipients(recipients)
+		text := fmt.Sprintf("Sent %s on conversation %d (message %d).", kind, c.ID, msg.ID)
+		printWriteResult(app, msg.ID, msg, text+recipientLines(recipients))
 		return nil
 	})
 }
@@ -316,15 +325,12 @@ func setStatus(app *App, id int, status string, snoozedUntil *int64) error {
 	if _, err := app.Client.Conversations().ToggleStatus(id, status, snoozedUntil); err != nil {
 		return err
 	}
-	if app.Printer.Quiet {
-		fmt.Println(id)
-		return nil
-	}
+	result := map[string]any{"id": id, "status": status, "snoozed_until": snoozedUntil}
+	text := fmt.Sprintf("Conversation %d -> %s.", id, status)
 	if snoozedUntil != nil {
-		fmt.Printf("Conversation %d -> %s (until %s).\n", id, status, formatTimestamp(*snoozedUntil))
-		return nil
+		text = fmt.Sprintf("Conversation %d -> %s (until %s).", id, status, formatTimestamp(*snoozedUntil))
 	}
-	fmt.Printf("Conversation %d -> %s.\n", id, status)
+	printWriteResult(app, id, result, text)
 	return nil
 }
 
@@ -390,18 +396,23 @@ func (c *ConvAssignCmd) Run(app *App) error {
 	}); err != nil {
 		return err
 	}
-	if app.Printer.Quiet {
-		fmt.Println(c.ID)
-		return nil
+	result := map[string]any{"id": c.ID}
+	if agentPtr != nil {
+		result["assignee_id"] = *agentPtr
 	}
+	if c.Team > 0 {
+		result["team_id"] = c.Team
+	}
+	var text string
 	switch {
 	case agentPtr != nil && c.Team > 0:
-		fmt.Printf("Conversation %d assigned to agent %d, team %d.\n", c.ID, *agentPtr, c.Team)
+		text = fmt.Sprintf("Conversation %d assigned to agent %d, team %d.", c.ID, *agentPtr, c.Team)
 	case agentPtr != nil:
-		fmt.Printf("Conversation %d assigned to agent %d.\n", c.ID, *agentPtr)
+		text = fmt.Sprintf("Conversation %d assigned to agent %d.", c.ID, *agentPtr)
 	default:
-		fmt.Printf("Conversation %d assigned to team %d.\n", c.ID, c.Team)
+		text = fmt.Sprintf("Conversation %d assigned to team %d.", c.ID, c.Team)
 	}
+	printWriteResult(app, c.ID, result, text)
 	return nil
 }
 
@@ -415,11 +426,8 @@ func (c *ConvUnassignCmd) Run(app *App) error {
 	}); err != nil {
 		return err
 	}
-	if app.Printer.Quiet {
-		fmt.Println(c.ID)
-		return nil
-	}
-	fmt.Printf("Conversation %d unassigned.\n", c.ID)
+	result := map[string]any{"id": c.ID, "assignee_id": nil}
+	printWriteResult(app, c.ID, result, fmt.Sprintf("Conversation %d unassigned.", c.ID))
 	return nil
 }
 
@@ -439,17 +447,16 @@ func (c *ConvLabelCmd) Run(app *App) error {
 			}
 		}
 	}
+	var saved []string
 	if err := withConvLock(c.ID, func() error {
-		_, err := app.Client.Labels(c.ID).Add(flat)
+		var err error
+		saved, err = app.Client.Labels(c.ID).Add(flat)
 		return err
 	}); err != nil {
 		return err
 	}
-	if app.Printer.Quiet {
-		fmt.Println(c.ID)
-		return nil
-	}
-	fmt.Printf("Conversation %d labels: %s\n", c.ID, strings.Join(flat, ", "))
+	result := map[string]any{"id": c.ID, "labels": saved}
+	printWriteResult(app, c.ID, result, fmt.Sprintf("Conversation %d labels: %s", c.ID, strings.Join(flat, ", ")))
 	return nil
 }
 
@@ -470,11 +477,11 @@ func (c *ConvPriorityCmd) Run(app *App) error {
 	}); err != nil {
 		return err
 	}
-	if app.Printer.Quiet {
-		fmt.Println(c.ID)
-		return nil
+	result := map[string]any{"id": c.ID, "priority": nil}
+	if value != "" {
+		result["priority"] = value
 	}
-	fmt.Printf("Conversation %d priority -> %s.\n", c.ID, c.Level)
+	printWriteResult(app, c.ID, result, fmt.Sprintf("Conversation %d priority -> %s.", c.ID, c.Level))
 	return nil
 }
 

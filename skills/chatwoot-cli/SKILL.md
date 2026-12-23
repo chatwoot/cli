@@ -200,6 +200,12 @@ chatwoot conv 123 messages -o json \
   | jq '.payload[-5:][] | {dir: (if .message_type==0 then "in" else "out" end), private, content}'
 ```
 
+**Output of write commands** — with `-o json`, `reply` returns the created message. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
+```bash
+chatwoot conv 123 reply "hi" -o json | jq '{id, content, private}'
+chatwoot conv 123 snooze --until 7d -o json | jq '{status, snoozed_until}'
+```
+
 **Append a label** (`label` replaces — fetch first, then merge). `set -o pipefail` is required so a failed fetch surfaces instead of silently producing an empty `$existing`, which would clear every label on the next line:
 ```bash
 set -o pipefail

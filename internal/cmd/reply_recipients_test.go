@@ -1,11 +1,11 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -76,22 +76,11 @@ func (s *replyServer) app(t *testing.T, quiet bool) *App {
 	}
 }
 
-func captureOutput(t *testing.T, fn func() error) (string, error) {
-	t.Helper()
-	original := os.Stdout
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	os.Stdout = w
-	runErr := fn()
-	os.Stdout = original
-	_ = w.Close()
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(out), runErr
+func runReply(app *App, cmd *ConvReplyCmd) (string, error) {
+	var out bytes.Buffer
+	app.Printer.Writer = &out
+	err := cmd.Run(app)
+	return out.String(), err
 }
 
 func assertSent(t *testing.T, s *replyServer, want map[string]any) {
@@ -133,7 +122,7 @@ func TestReplyGoesToEveryoneOnTheThread(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := &replyServer{channel: "Channel::Email", contactEmail: tt.contactEmail, messages: tt.messages}
 			app := s.app(t, false)
-			out, err := captureOutput(t, func() error { return (&ConvReplyCmd{ID: 42, Text: "hi"}).Run(app) })
+			out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -156,7 +145,7 @@ func TestReplyWithManualRecipients(t *testing.T) {
 	s := &replyServer{channel: "Channel::Email", contactEmail: testContactEmail, messages: incomingWithCC}
 	app := s.app(t, false)
 	cmd := &ConvReplyCmd{ID: 42, Text: "hi", To: emailsFlag{"a@example.com"}, CC: emailsFlag{"b@example.com", "c@example.com"}, BCC: emailsFlag{"d@example.com"}}
-	out, err := captureOutput(t, func() error { return cmd.Run(app) })
+	out, err := runReply(app, cmd)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +166,7 @@ func TestReplyOutsideEmailIsUnchanged(t *testing.T) {
 	t.Run("private note", func(t *testing.T) {
 		s := &replyServer{channel: "Channel::Email", contactEmail: testContactEmail, messages: incomingWithCC}
 		app := s.app(t, false)
-		out, err := captureOutput(t, func() error { return (&ConvReplyCmd{ID: 42, Text: "hi", Private: true}).Run(app) })
+		out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi", Private: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -193,7 +182,7 @@ func TestReplyOutsideEmailIsUnchanged(t *testing.T) {
 	t.Run("other inbox type", func(t *testing.T) {
 		s := &replyServer{channel: "Channel::WebWidget", contactEmail: testContactEmail}
 		app := s.app(t, false)
-		out, err := captureOutput(t, func() error { return (&ConvReplyCmd{ID: 42, Text: "hi"}).Run(app) })
+		out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -207,7 +196,7 @@ func TestReplyOutsideEmailIsUnchanged(t *testing.T) {
 func TestReplyQuietPrintsOnlyTheID(t *testing.T) {
 	s := &replyServer{channel: "Channel::Email", contactEmail: testContactEmail, messages: incomingWithCC}
 	app := s.app(t, true)
-	out, err := captureOutput(t, func() error { return (&ConvReplyCmd{ID: 42, Text: "hi"}).Run(app) })
+	out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +256,7 @@ func TestReplyDryRunSendsNothing(t *testing.T) {
 			s := &replyServer{channel: "Channel::Email", contactEmail: testContactEmail, messages: incomingWithCC}
 			app := s.app(t, tt.quiet)
 			tt.cmd.ID, tt.cmd.Text, tt.cmd.DryRun = 42, "hi", true
-			out, err := captureOutput(t, func() error { return tt.cmd.Run(app) })
+			out, err := runReply(app, &tt.cmd)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -281,12 +270,51 @@ func TestReplyDryRunSendsNothing(t *testing.T) {
 	}
 }
 
+func TestReplyDryRunJSON(t *testing.T) {
+	tests := []struct {
+		name    string
+		channel string
+		want    map[string]any
+	}{
+		{"email inbox", "Channel::Email", map[string]any{
+			"dry_run": true, "conversation_id": 42.0, "private": false,
+			"to_emails":  []any{"sender@example.com"},
+			"cc_emails":  []any{"boss@example.com", "teammate@example.com"},
+			"bcc_emails": []any{},
+		}},
+		{"other inbox type", "Channel::WebWidget", map[string]any{
+			"dry_run": true, "conversation_id": 42.0, "private": false,
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &replyServer{channel: tt.channel, contactEmail: testContactEmail, messages: incomingWithCC}
+			app := s.app(t, false)
+			app.Printer.Format = "json"
+			out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi", DryRun: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got map[string]any
+			if err := json.Unmarshal([]byte(out), &got); err != nil {
+				t.Fatalf("output is not JSON: %v\n%s", err, out)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("output = %v, want %v", got, tt.want)
+			}
+			if len(s.sent) != 0 {
+				t.Errorf("sent %v, want nothing", s.sent)
+			}
+		})
+	}
+}
+
 // Senders control these addresses, so they must not reach the terminal raw.
 func TestReplyOutputStripsTerminalControls(t *testing.T) {
 	s := &replyServer{channel: "Channel::Email", contactEmail: testContactEmail,
 		messages: `[{"id": 1, "message_type": 0, "content_attributes": {"email": {"from": ["\u001b[2Jsender@example.com"]}}}]`}
 	app := s.app(t, false)
-	out, err := captureOutput(t, func() error { return (&ConvReplyCmd{ID: 42, Text: "hi", DryRun: true}).Run(app) })
+	out, err := runReply(app, &ConvReplyCmd{ID: 42, Text: "hi", DryRun: true})
 	if err != nil {
 		t.Fatal(err)
 	}

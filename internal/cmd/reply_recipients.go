@@ -107,16 +107,33 @@ func threadRecipients(app *App, conv *sdk.Conversation) (*sdk.Recipients, error)
 	return &recipients, nil
 }
 
-func printRecipients(r *sdk.Recipients) {
-	if r == nil {
-		return
+// dryRunResult is what --dry-run prints with -o json. The recipient keys match
+// the content_attributes of a sent message.
+func (c *ConvReplyCmd) dryRunResult(r *sdk.Recipients) map[string]any {
+	result := map[string]any{"dry_run": true, "conversation_id": c.ID, "private": c.Private}
+	if r != nil {
+		// An empty list prints as [] and not null.
+		result["to_emails"] = append([]string{}, r.To...)
+		result["cc_emails"] = append([]string{}, r.CC...)
+		result["bcc_emails"] = append([]string{}, r.BCC...)
 	}
+	return result
+}
+
+// recipientLines lists the recipients as text, with each line starting on a
+// new line. It returns "" for messages that are not emailed.
+func recipientLines(r *sdk.Recipients) string {
+	if r == nil {
+		return ""
+	}
+	var lines strings.Builder
 	for _, field := range []struct {
 		label  string
 		emails []string
 	}{{"To:", r.To}, {"CC:", r.CC}, {"BCC:", r.BCC}} {
 		if len(field.emails) > 0 {
-			fmt.Printf("  %-4s %s\n", field.label, output.SanitizeText(strings.Join(field.emails, ", ")))
+			fmt.Fprintf(&lines, "\n  %-4s %s", field.label, output.SanitizeText(strings.Join(field.emails, ", ")))
 		}
 	}
+	return lines.String()
 }
