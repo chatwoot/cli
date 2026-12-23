@@ -42,6 +42,12 @@ Conversation queries.
 - `conversation get <ID>` — single conversation details
 - Output: table, JSON, or CSV via Printer
 
+### reply_recipients.go
+Who `conv reply` emails.
+- No flags: everyone on the thread, from `sdk.ReplyRecipients`, or the contact if the thread has no recipients
+- `--to`, `--cc`, `--bcc`: exactly that list
+- Private notes and other inbox types have no recipients
+
 ### message.go
 Message queries.
 - `message list <CONV_ID>` — messages in conversation (pagination via beforeID)

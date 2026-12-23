@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `conv <id> reply` has `--to`, `--cc` and `--bcc` to choose who an email reply goes to. The flags replace everyone on the thread. ([#58](https://github.com/chatwoot/cli/issues/58))
+- `conv <id> reply --dry-run` shows who a reply would be emailed to, without sending it.
+
+### Changed
+
+- **`conv <id> reply` on an email inbox now emails everyone on the thread, like the dashboard.** Before, it emailed only the conversation's contact. Use `--to` to email specific people. The output lists the recipients. ([#58](https://github.com/chatwoot/cli/issues/58))
+
+### Fixed
+
+- Email replies no longer drop people in CC or go to the contact when someone else sent the last email. ([#58](https://github.com/chatwoot/cli/issues/58))
+
 ## [0.7.0] - 2026-09-25
 
 ### Added

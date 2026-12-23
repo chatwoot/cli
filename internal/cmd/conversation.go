@@ -211,11 +211,43 @@ type ConvReplyCmd struct {
 	ID      int    `arg:"" help:"Conversation ID."`
 	Text    string `arg:"" help:"Reply content."`
 	Private bool   `help:"Send as a private note instead of a public reply."`
+
+	To     emailsFlag `placeholder:"EMAIL,..." help:"Email only these people instead of everyone on the thread. Email inboxes only."`
+	CC     emailsFlag `placeholder:"EMAIL,..." help:"People to CC. Needs --to."`
+	BCC    emailsFlag `placeholder:"EMAIL,..." help:"People to BCC. Needs --to."`
+	DryRun bool       `help:"Show who the reply would be emailed to, without sending it."`
 }
 
 func (c *ConvReplyCmd) Run(app *App) error {
+	if err := c.checkRecipientFlags(); err != nil {
+		return err
+	}
 	return withConvLock(c.ID, func() error {
-		msg, err := app.Client.Messages(c.ID).Create(c.Text, c.Private)
+		recipients, err := c.recipients(app)
+		if err != nil {
+			return err
+		}
+		kind := "reply"
+		if c.Private {
+			kind = "note"
+		}
+
+		if c.DryRun {
+			if !app.Printer.Quiet {
+				fmt.Printf("Would send %s on conversation %d.\n", kind, c.ID)
+				printRecipients(recipients)
+				fmt.Println("Dry run, nothing was sent.")
+			}
+			return nil
+		}
+
+		body := sdk.CreateMessageRequest{Content: c.Text, MessageType: "outgoing", Private: c.Private}
+		if recipients != nil {
+			body.ToEmails = strings.Join(recipients.To, ",")
+			body.CCEmails = strings.Join(recipients.CC, ",")
+			body.BCCEmails = strings.Join(recipients.BCC, ",")
+		}
+		msg, err := app.Client.Messages(c.ID).Create(body)
 		if err != nil {
 			return err
 		}
@@ -223,11 +255,8 @@ func (c *ConvReplyCmd) Run(app *App) error {
 			fmt.Println(msg.ID)
 			return nil
 		}
-		kind := "reply"
-		if c.Private {
-			kind = "note"
-		}
 		fmt.Printf("Sent %s on conversation %d (message %d).\n", kind, c.ID, msg.ID)
+		printRecipients(recipients)
 		return nil
 	})
 }

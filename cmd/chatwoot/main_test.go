@@ -24,6 +24,11 @@ func TestRewriteIDFirstGrammar(t *testing.T) {
 			want: []string{"conv", "reply", "123", "hi"},
 		},
 		{
+			name: "reply with recipient flags",
+			in:   []string{"conv", "123", "reply", "hi", "--to", "a@example.com", "--dry-run"},
+			want: []string{"conv", "reply", "123", "hi", "--to", "a@example.com", "--dry-run"},
+		},
+		{
 			name: "contact verb on conv (the new branch verb)",
 			in:   []string{"conv", "456", "contact"},
 			want: []string{"conv", "contact", "456"},

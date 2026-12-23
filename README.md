@@ -47,6 +47,8 @@ chatwoot convs --query "refund"                # Search by message content
 chatwoot conv 123                              # View
 chatwoot conv 123 reply "Looking into it"
 chatwoot conv 123 reply "internal note" --private
+chatwoot conv 123 reply "Looking into it" --dry-run    # Email inboxes: show who it would go to
+chatwoot conv 123 reply "Looking into it" --to a@example.com --cc b@example.com,c@example.com
 chatwoot conv 123 resolve                      # Or: open, pending, snooze
 chatwoot conv 123 assign --agent me            # Or: --agent alice, --agent 42, --team 7
 chatwoot conv 123 label billing,urgent

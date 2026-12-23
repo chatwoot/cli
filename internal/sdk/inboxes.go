@@ -14,6 +14,10 @@ type InboxFull struct {
 	ChannelID   int    `json:"channel_id,omitempty"`
 	GreetingEnabled bool `json:"greeting_enabled"`
 	GreetingMessage string `json:"greeting_message"`
+
+	// Set only on email inboxes.
+	Email          string `json:"email,omitempty"`
+	ForwardToEmail string `json:"forward_to_email,omitempty"`
 }
 
 type InboxesListResponse struct {
