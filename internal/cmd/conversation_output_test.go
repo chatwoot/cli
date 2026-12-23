@@ -28,6 +28,12 @@ func runConvWrite(t *testing.T, cli *CLI, run func(app *App) error) string {
 		"/api/v1/accounts/1/conversations/55/toggle_priority": "",
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A public reply reads the conversation first, to check the inbox type.
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v1/accounts/1/conversations/55" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"id":55,"meta":{"channel":"Channel::WebWidget"}}`)
+			return
+		}
 		body, ok := responses[r.URL.Path]
 		if !ok || r.Method != http.MethodPost {
 			http.Error(w, "unexpected request: "+r.Method+" "+r.URL.Path, http.StatusNotFound)

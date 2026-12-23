@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `conv <id> reply` has `--to`, `--cc` and `--bcc` to choose who an email reply goes to. The flags replace everyone on the thread. ([#58](https://github.com/chatwoot/cli/issues/58))
+- `conv <id> reply --dry-run` shows who a reply would be emailed to, without sending it. It supports `-o json`.
+
+### Changed
+
+- **`conv <id> reply` on an email inbox now emails everyone on the thread, like the dashboard.** Before, it emailed only the conversation's contact. Use `--to` to email specific people. The output lists the recipients. ([#58](https://github.com/chatwoot/cli/issues/58))
+
 ### Fixed
 
+- Email replies no longer drop people in CC or go to the contact when someone else sent the last email. ([#58](https://github.com/chatwoot/cli/issues/58))
 - `-o json` now works on commands that change a conversation (`reply`, `resolve`, `open`, `pending`, `snooze`, `assign`, `unassign`, `label`, `priority`). They printed plain text before, so a pipe to `jq` failed after the change was already made. ([#61](https://github.com/chatwoot/cli/issues/61))
 - `conv <id> assign --agent X --team Y` now sets both. Chatwoot ignored the team when both were sent in one request, but the CLI said both were assigned.
 - `conv <id> assign --agent <id>` now fails when the agent does not exist. Chatwoot removes the current assignee in that case, but the CLI said the agent was assigned.

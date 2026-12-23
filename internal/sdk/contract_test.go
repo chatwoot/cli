@@ -272,7 +272,7 @@ func TestMessagesCreateContract(t *testing.T) {
 		}`}
 	})
 
-	got, err := client.Messages(42).CreateWithRequest(CreateMessageRequest{
+	got, err := client.Messages(42).Create(CreateMessageRequest{
 		Content:     "Template hello",
 		MessageType: "outgoing",
 		Private:     true,
@@ -293,7 +293,7 @@ func TestMessagesCreateContract(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("CreateWithRequest returned error: %v", err)
+		t.Fatalf("Create returned error: %v", err)
 	}
 	if got.ID != 101 || got.ContentAttributes["priority"] != "high" {
 		t.Fatalf("unexpected created message: %#v", got)

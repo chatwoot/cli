@@ -91,19 +91,14 @@ type CreateMessageRequest struct {
 	ContentAttributes map[string]interface{} `json:"content_attributes,omitempty"`
 	CampaignID        int                    `json:"campaign_id,omitempty"`
 	TemplateParams    map[string]interface{} `json:"template_params,omitempty"`
+
+	// Comma-separated. Chatwoot reads these only on email inboxes.
+	ToEmails  string `json:"to_emails,omitempty"`
+	CCEmails  string `json:"cc_emails,omitempty"`
+	BCCEmails string `json:"bcc_emails,omitempty"`
 }
 
-func (s *MessagesService) Create(content string, private bool) (*Message, error) {
-	body := CreateMessageRequest{
-		Content:     content,
-		MessageType: "outgoing",
-		Private:     private,
-	}
-
-	return s.CreateWithRequest(body)
-}
-
-func (s *MessagesService) CreateWithRequest(body CreateMessageRequest) (*Message, error) {
+func (s *MessagesService) Create(body CreateMessageRequest) (*Message, error) {
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
 		return nil, err

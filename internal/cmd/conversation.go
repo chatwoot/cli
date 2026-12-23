@@ -224,11 +224,19 @@ type ConvReplyCmd struct {
 	ID      int    `arg:"" help:"Conversation ID."`
 	Text    string `arg:"" help:"Reply content."`
 	Private bool   `help:"Send as a private note instead of a public reply."`
+
+	To     emailsFlag `placeholder:"EMAIL,..." help:"Email only these people instead of everyone on the thread. Email inboxes only."`
+	CC     emailsFlag `placeholder:"EMAIL,..." help:"People to CC. Needs --to."`
+	BCC    emailsFlag `placeholder:"EMAIL,..." help:"People to BCC. Needs --to."`
+	DryRun bool       `help:"Show who the reply would be emailed to, without sending it."`
 }
 
 func (c *ConvReplyCmd) Run(app *App) error {
+	if err := c.checkRecipientFlags(); err != nil {
+		return err
+	}
 	return withConvLock(c.ID, func() error {
-		msg, err := app.Client.Messages(c.ID).Create(c.Text, c.Private)
+		recipients, err := c.recipients(app)
 		if err != nil {
 			return err
 		}
@@ -236,7 +244,28 @@ func (c *ConvReplyCmd) Run(app *App) error {
 		if c.Private {
 			kind = "note"
 		}
-		printWriteResult(app, msg.ID, msg, fmt.Sprintf("Sent %s on conversation %d (message %d).", kind, c.ID, msg.ID))
+
+		if c.DryRun {
+			// Quiet mode prints the message ID, and a dry run has none.
+			if !app.Printer.Quiet {
+				text := fmt.Sprintf("Would send %s on conversation %d.", kind, c.ID)
+				printWriteResult(app, c.ID, c.dryRunResult(recipients), text+recipientLines(recipients)+"\nDry run, nothing was sent.")
+			}
+			return nil
+		}
+
+		body := sdk.CreateMessageRequest{Content: c.Text, MessageType: "outgoing", Private: c.Private}
+		if recipients != nil {
+			body.ToEmails = strings.Join(recipients.To, ",")
+			body.CCEmails = strings.Join(recipients.CC, ",")
+			body.BCCEmails = strings.Join(recipients.BCC, ",")
+		}
+		msg, err := app.Client.Messages(c.ID).Create(body)
+		if err != nil {
+			return err
+		}
+		text := fmt.Sprintf("Sent %s on conversation %d (message %d).", kind, c.ID, msg.ID)
+		printWriteResult(app, msg.ID, msg, text+recipientLines(recipients))
 		return nil
 	})
 }
