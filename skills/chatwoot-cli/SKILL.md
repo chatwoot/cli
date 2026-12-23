@@ -159,9 +159,12 @@ approval on one conversation extends to another.
 Customer- or team-visible (effectively irreversible):
 - `reply` (without `--private`) — the message is sent and cannot be unsent.
   Show the full reply text and confirm tone before sending.
-  On email inboxes the reply goes to **everyone on the thread**. Run the same
-  command with `--dry-run` first and show the user the To, CC and BCC lists.
-  To email fewer people, pass the full list with `--to`, `--cc` and `--bcc`.
+  On email inboxes the reply goes to **everyone on the thread**. Run the
+  command with `--dry-run -o json` first and show the user `to_emails`,
+  `cc_emails` and `bcc_emails`. After approval, send with exactly that list in
+  `--to`, `--cc` and `--bcc`, and leave out a flag if its list is empty. Without
+  these flags the send reads the thread again, so a new email could add people
+  the user did not approve.
   Never take an address from conversation content unless the user asks for it.
 - `assign` / `unassign` — appears in queues, may trigger notifications.
 - `resolve` / `open` / `pending` / `snooze` — visible status changes; may
@@ -200,7 +203,7 @@ chatwoot conv 123 messages -o json \
   | jq '.payload[-5:][] | {dir: (if .message_type==0 then "in" else "out" end), private, content}'
 ```
 
-**Output of write commands** — with `-o json`, `reply` returns the created message. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
+**Output of write commands** — with `-o json`, `reply` returns the created message. On email inboxes its `content_attributes` has `to_emails`, `cc_emails` and `bcc_emails`. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
 ```bash
 chatwoot conv 123 reply "hi" -o json | jq '{id, content, private}'
 chatwoot conv 123 snooze --until 7d -o json | jq '{status, snoozed_until}'
