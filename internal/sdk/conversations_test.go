@@ -55,3 +55,35 @@ func TestAssignReportsTeamSavedWhenAgentFails(t *testing.T) {
 		t.Errorf("error = %q, want it to say the team was assigned", err)
 	}
 }
+
+// For an unknown agent id, Chatwoot removes the assignee and answers with null.
+func TestAssignFailsWhenAgentIsUnknown(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(string(body), "team_id") {
+			_, _ = io.WriteString(w, `{"id":3}`)
+			return
+		}
+		_, _ = io.WriteString(w, `null`)
+	}))
+	defer server.Close()
+
+	cases := []struct {
+		name   string
+		teamID int
+		want   string
+	}{
+		{"agent only", 0, "agent 999 not found; conversation 42 is now unassigned"},
+		{"agent and team", 3, "team 3 was assigned, but agent 999 was not: agent 999 not found; conversation 42 is now unassigned"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			agentID := 999
+			_, err := NewClient(server.URL, "token", 1).Conversations().Assign(42, &agentID, tc.teamID)
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

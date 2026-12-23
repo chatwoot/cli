@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -22,7 +23,7 @@ func runConvWrite(t *testing.T, cli *CLI, run func(app *App) error) string {
 	responses := map[string]string{
 		"/api/v1/accounts/1/conversations/55/messages":        `{"id":987,"content":"hi","conversation_id":55,"message_type":1,"private":false,"created_at":1797821060}`,
 		"/api/v1/accounts/1/conversations/55/toggle_status":   "",
-		"/api/v1/accounts/1/conversations/55/assignments":     `null`,
+		"/api/v1/accounts/1/conversations/55/assignments":     "",
 		"/api/v1/accounts/1/conversations/55/labels":          `{"payload":["billing","vip"]}`,
 		"/api/v1/accounts/1/conversations/55/toggle_priority": "",
 	}
@@ -40,6 +41,18 @@ func runConvWrite(t *testing.T, cli *CLI, run func(app *App) error) string {
 				t.Errorf("decode toggle_status body: %v", err)
 			}
 			body = `{"meta":{},"payload":{"success":true,"conversation_id":55,"current_status":"` + req.Status + `"}}`
+		}
+		if r.URL.Path == "/api/v1/accounts/1/conversations/55/assignments" {
+			var req struct {
+				AssigneeID int `json:"assignee_id"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Errorf("decode assignments body: %v", err)
+			}
+			body = `null`
+			if req.AssigneeID != 0 {
+				body = fmt.Sprintf(`{"id":%d}`, req.AssigneeID)
+			}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, body)

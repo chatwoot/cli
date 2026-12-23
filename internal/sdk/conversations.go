@@ -198,6 +198,12 @@ func (s *ConversationsService) assign(id int, body AssignRequest) (*User, error)
 		return nil, err
 	}
 
+	// Chatwoot does not reject an unknown agent id. It removes the assignee and
+	// answers with null, which decodes to an empty user.
+	if body.AssigneeID != nil && *body.AssigneeID != 0 && user.ID == 0 {
+		return nil, fmt.Errorf("agent %d not found; conversation %d is now unassigned", *body.AssigneeID, id)
+	}
+
 	return &user, nil
 }
 
