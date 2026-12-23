@@ -1,5 +1,7 @@
 # Help output uses id-first grammar.
 exec chatwoot --help
+stdout 'chatwoot conv 123 reply'
+exec chatwoot conv --help
 stdout '<id> reply'
 
 # Save server config, then remove it to test unauthenticated behavior.

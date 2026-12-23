@@ -104,7 +104,7 @@ func TestCommandHelpHasExamples(t *testing.T) {
 	cases := map[string][]string{
 		"convs":       {"Examples:", "chatwoot convs --assignee all"},
 		"conv":        {"Examples:", "chatwoot conv 123 reply"},
-		"conv reply":  {"Examples:", "--private", "customer"},
+		"conv reply":  {"Examples:", "--private", "customer", "everyone on the thread", "--dry-run", "--to"},
 		"conv assign": {"Examples:", "--agent me", "--team"},
 		"conv snooze": {"Examples:", "--until 7d"},
 		"conv label":  {"Examples:", "replaces", "billing,urgent"},
