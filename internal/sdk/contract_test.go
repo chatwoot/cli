@@ -413,6 +413,8 @@ func validateContractRequest(t *testing.T, r *http.Request) *openapi3filter.Requ
 		Route:      route,
 		Options: &openapi3filter.Options{
 			AuthenticationFunc: openapi3filter.NoopAuthenticationFunc,
+			// Keep the request as the SDK sent it, without the spec's default query params.
+			SkipSettingDefaults: true,
 		},
 	}
 	if err := openapi3filter.ValidateRequest(context.Background(), input); err != nil {
@@ -448,11 +450,6 @@ func getContractRouter(t *testing.T) routers.Router {
 			contractRouterErr = err
 			return
 		}
-		data, err = normalizeOpenAPINullTypes(data)
-		if err != nil {
-			contractRouterErr = err
-			return
-		}
 		doc, err := loader.LoadFromData(data)
 		if err != nil {
 			contractRouterErr = err
@@ -469,58 +466,6 @@ func getContractRouter(t *testing.T) routers.Router {
 		t.Fatalf("failed to load Swagger contract: %v", contractRouterErr)
 	}
 	return contractRouter
-}
-
-func normalizeOpenAPINullTypes(data []byte) ([]byte, error) {
-	var doc any
-	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, err
-	}
-	normalizeNullTypes(doc)
-	return json.Marshal(doc)
-}
-
-func normalizeNullTypes(value any) {
-	switch typed := value.(type) {
-	case map[string]any:
-		if schemaType, ok := typed["type"]; ok {
-			switch st := schemaType.(type) {
-			case string:
-				if st == "null" {
-					delete(typed, "type")
-					typed["nullable"] = true
-				}
-			case []any:
-				types := make([]any, 0, len(st))
-				nullable := false
-				for _, item := range st {
-					if item == "null" {
-						nullable = true
-						continue
-					}
-					types = append(types, item)
-				}
-				if nullable {
-					typed["nullable"] = true
-					switch len(types) {
-					case 0:
-						delete(typed, "type")
-					case 1:
-						typed["type"] = types[0]
-					default:
-						typed["type"] = types
-					}
-				}
-			}
-		}
-		for _, child := range typed {
-			normalizeNullTypes(child)
-		}
-	case []any:
-		for _, child := range typed {
-			normalizeNullTypes(child)
-		}
-	}
 }
 
 func assertJSONBody(t *testing.T, r *http.Request, want map[string]any) {
