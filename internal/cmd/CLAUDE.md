@@ -48,6 +48,11 @@ Who `conv reply` emails.
 - `--to`, `--cc`, `--bcc`: exactly that list
 - Private notes and other inbox types have no recipients
 
+### hc_upload.go
+`hc upload <file> ...` — uploads images and MP4 videos and prints Markdown for articles.
+- Copies the article editor's type and size rules, because the upload endpoint has none
+- Checks every file before the first upload, because an upload can't be deleted
+
 ### message.go
 Message queries.
 - `message list <CONV_ID>` — messages in conversation (pagination via beforeID)

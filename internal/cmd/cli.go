@@ -31,7 +31,7 @@ type CLI struct {
 	Conv       ConvCmd    `cmd:"" aliases:"conversation" help:"View or act on a conversation."`
 	Contact    ContactCmd `cmd:"" help:"View a contact."`
 	Inbox      InboxCmd   `cmd:"" help:"View an inbox."`
-	HelpCenter HCCmd      `cmd:"" name:"hc" aliases:"help-center" help:"List, search, or view help center articles."`
+	HelpCenter HCCmd      `cmd:"" name:"hc" aliases:"help-center" help:"List, search, or view help center articles, and upload media for them."`
 
 	// Workflow. `me` and `whoami` are aliases of `auth status`.
 	Me     MeCmd     `cmd:"" help:"Show identity and connection (alias of 'auth status')."`

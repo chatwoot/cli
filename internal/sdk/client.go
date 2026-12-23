@@ -59,6 +59,15 @@ func NewClient(baseURL, apiKey string, accountID int, opts ...ClientOption) *Cli
 	return c
 }
 
+// withTimeout returns a copy of the client whose requests can take up to timeout.
+func (c *Client) withTimeout(timeout time.Duration) *Client {
+	httpClient := *c.httpClient
+	httpClient.Timeout = timeout
+	client := *c
+	client.httpClient = &httpClient
+	return &client
+}
+
 func (c *Client) apiPath(path string) string {
 	return fmt.Sprintf("%s/api/v1/accounts/%d%s", c.BaseURL, c.AccountID, path)
 }
@@ -336,4 +345,9 @@ func (c *Client) Profile() *ProfileService {
 // HelpCenter returns the help center service.
 func (c *Client) HelpCenter() *HelpCenterService {
 	return &HelpCenterService{client: c}
+}
+
+// Uploads returns the file uploads service.
+func (c *Client) Uploads() *UploadsService {
+	return &UploadsService{client: c}
 }
