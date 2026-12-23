@@ -23,9 +23,10 @@ Test with Go tests and mock HTTP servers. A production build acts on real conver
 ## Conventions
 
 - Each command is a struct with `Run(app *App) error`.
-- A plural noun lists (`convs`). A singular noun takes an ID and a verb (`conv 123 reply "hi"`).
+- A plural noun lists (`convs`). A singular noun takes an ID and a verb (`conv 123 reply "hi"`). A leading `@name` (or `-a name`, or `CHATWOOT_ACCOUNT`) picks the account; a pasted dashboard link picks the account, noun, and ID.
 - Kong needs the verb before the ID, so `main.go` swaps them. Add new ID verbs to the verb lists and `helpVerbSwap` there.
-- Run commands that change a conversation inside `withConvLock`, and print their result with `printWriteResult`.
+- Run commands that change a conversation inside `withConvLock(app, id, ...)`, which scopes the lock per account, and print their result with `printWriteResult`.
+- Config is versioned (`version: 2`) and holds multiple accounts; version 1 files migrate in memory and save with a `.bak` copy. Use `loadConfig()` in commands that read config themselves.
 - Put the ID in the first table column, because `-q` prints only that column.
 - Never write the API key to the config file.
 - When a command changes, update `README.md`, `skills/chatwoot-cli/SKILL.md` and `CHANGELOG.md`.

@@ -72,6 +72,8 @@ func isMutating(command string, cli *CLI) bool {
 	switch fields[0] {
 	case "conv", "conversation":
 		return len(fields) > 1 && slices.Contains(mutatingConvVerbs, fields[1])
+	case "hc", "help-center":
+		return len(fields) > 1 && fields[1] == "upload"
 	case "api":
 		method := strings.ToUpper(cli.Api.Method)
 		if method == "" {

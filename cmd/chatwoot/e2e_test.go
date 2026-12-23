@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -34,18 +37,26 @@ func TestMain(m *testing.M) {
 // holdConvLockMain acquires a conversation lock, creates readyFile, and waits
 // for releaseFile before releasing the lock and exiting.
 func holdConvLockMain() {
-	if len(os.Args) != 4 {
-		fmt.Fprintf(os.Stderr, "usage: hold-conv-lock <convID> <readyFile> <releaseFile>\n")
+	if len(os.Args) != 6 {
+		fmt.Fprintf(os.Stderr, "usage: hold-conv-lock <baseURL> <accountID> <convID> <readyFile> <releaseFile>\n")
 		os.Exit(2)
 	}
-	id, err := strconv.Atoi(os.Args[1])
+	baseURL := os.Args[1]
+	accountID, err := strconv.Atoi(os.Args[2])
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "invalid convID %q: %v\n", os.Args[1], err)
+		fmt.Fprintf(os.Stderr, "invalid accountID %q: %v\n", os.Args[2], err)
 		os.Exit(2)
 	}
-	readyFile, releaseFile := os.Args[2], os.Args[3]
+	id, err := strconv.Atoi(os.Args[3])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid convID %q: %v\n", os.Args[3], err)
+		os.Exit(2)
+	}
+	readyFile, releaseFile := os.Args[4], os.Args[5]
 
-	lk, err := lock.AcquireConversation(id)
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s#%d", strings.TrimRight(baseURL, "/"), accountID)))
+	scope := hex.EncodeToString(sum[:6])
+	lk, err := lock.AcquireConversation(scope, id)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "AcquireConversation: %v\n", err)
 		os.Exit(1)
@@ -82,7 +93,7 @@ func TestE2E(t *testing.T) {
 			server := newFakeChatwootServer(logPath)
 			env.Defer(server.Close)
 
-			cfgBody := fmt.Sprintf("base_url: %s\naccount_id: 1\n", server.URL)
+			cfgBody := fmt.Sprintf("version: 2\ndefault: acme\naccounts:\n  - name: acme\n    base_url: %s\n    id: 1\n    user_id: 7\n", server.URL)
 			if err := os.WriteFile(filepath.Join(cfgDir, "config.yaml"), []byte(cfgBody), 0o600); err != nil {
 				return err
 			}

@@ -161,10 +161,10 @@ func TestServiceEndpoints(t *testing.T) {
 			wantBody: map[string]any{"priority": nil},
 		},
 		{
-			name:     "message create is an outgoing message",
+			name:     "message create",
 			response: `{"id":9,"content":"hi","private":true}`,
 			call: func(c *Client) (any, error) {
-				msg, err := c.Messages(4521).Create("hi", true)
+				msg, err := c.Messages(4521).Create(CreateMessageRequest{Content: "hi", MessageType: "outgoing", Private: true})
 				if err != nil {
 					return nil, err
 				}
@@ -236,7 +236,7 @@ func TestServicesReturnAPIErrors(t *testing.T) {
 		"toggle status":  func(c *Client) error { _, err := c.Conversations().ToggleStatus(1, "open", nil); return err },
 		"assign":         func(c *Client) error { _, err := c.Conversations().Assign(1, nil, 2); return err },
 		"messages":       func(c *Client) error { _, err := c.Messages(1).List(0); return err },
-		"message create": func(c *Client) error { _, err := c.Messages(1).Create("x", false); return err },
+		"message create": func(c *Client) error { _, err := c.Messages(1).Create(CreateMessageRequest{Content: "x"}); return err },
 		"portals":        func(c *Client) error { _, err := c.HelpCenter().ListPortals(); return err },
 		"articles": func(c *Client) error {
 			_, err := c.HelpCenter().ListArticles(HelpCenterArticlesOptions{PortalSlug: "p", Locale: "en"})

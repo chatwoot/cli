@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -20,8 +21,9 @@ import (
 type cmdEnv struct {
 	t        *testing.T
 	app      *App
-	requests []string                  // "METHOD /path?query", in order
-	bodies   map[string]map[string]any // request body per "METHOD /path"
+	requests []string                    // "METHOD /path?query", in order
+	bodies   map[string]map[string]any   // last request body per "METHOD /path"
+	history  map[string][]map[string]any // every request body per "METHOD /path", in order
 }
 
 // newCmdEnv serves routes, keyed "METHOD /path" with the JSON body to return.
@@ -29,7 +31,7 @@ type cmdEnv struct {
 func newCmdEnv(t *testing.T, routes map[string]string) *cmdEnv {
 	t.Helper()
 	isolateAuthEnv(t)
-	env := &cmdEnv{t: t, bodies: map[string]map[string]any{}}
+	env := &cmdEnv{t: t, bodies: map[string]map[string]any{}, history: map[string][]map[string]any{}}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := r.Method + " " + r.URL.Path
 		env.requests = append(env.requests, key+"?"+r.URL.RawQuery)
@@ -37,6 +39,7 @@ func newCmdEnv(t *testing.T, routes map[string]string) *cmdEnv {
 			var body map[string]any
 			_ = json.Unmarshal(data, &body)
 			env.bodies[key] = body
+			env.history[key] = append(env.history[key], body)
 		}
 		body, ok := routes[key]
 		if !ok {
@@ -274,7 +277,10 @@ func TestViewCommands(t *testing.T) {
 
 func TestConvReply(t *testing.T) {
 	const route = "POST /api/v1/accounts/1/conversations/4521/messages"
-	env := newCmdEnv(t, map[string]string{route: `{"id":99,"content":"hi"}`})
+	env := newCmdEnv(t, map[string]string{
+		route: `{"id":99,"content":"hi"}`,
+		"GET /api/v1/accounts/1/conversations/4521": convFixture,
+	})
 
 	assertContains(t, env.mustRun("text", false, (&ConvReplyCmd{ID: 4521, Text: "hi"}).Run),
 		"Sent reply on conversation 4521 (message 99).")
@@ -324,27 +330,26 @@ func TestConvAssign(t *testing.T) {
 	const assign = "POST /api/v1/accounts/1/conversations/4521/assignments"
 
 	cases := []struct {
-		name      string
-		cmd       ConvAssignCmd
-		wantOut   string
-		wantAgent any
-		wantTeam  any
+		name       string
+		cmd        ConvAssignCmd
+		wantOut    string
+		wantBodies []map[string]any
 	}{
-		{"agent id", ConvAssignCmd{ID: 4521, Agent: "42"}, "assigned to agent 42.", float64(42), nil},
-		{"agent and team", ConvAssignCmd{ID: 4521, Agent: "42", Team: 3}, "assigned to agent 42, team 3.", float64(42), float64(3)},
-		{"team only", ConvAssignCmd{ID: 4521, Team: 3}, "assigned to team 3.", nil, float64(3)},
-		{"name substring", ConvAssignCmd{ID: 4521, Agent: "grace"}, "assigned to agent 9.", float64(9), nil},
-		{"email prefix", ConvAssignCmd{ID: 4521, Agent: "adam@"}, "assigned to agent 8.", float64(8), nil},
-		{"me from cached user", ConvAssignCmd{ID: 4521, Agent: "me"}, "assigned to agent 7.", float64(7), nil},
+		{"agent id", ConvAssignCmd{ID: 4521, Agent: "42"}, "assigned to agent 42.", []map[string]any{{"assignee_id": 42.0}}},
+		// Chatwoot ignores the team when both IDs are in one request.
+		{"agent and team", ConvAssignCmd{ID: 4521, Agent: "42", Team: 3}, "assigned to agent 42, team 3.", []map[string]any{{"team_id": 3.0}, {"assignee_id": 42.0}}},
+		{"team only", ConvAssignCmd{ID: 4521, Team: 3}, "assigned to team 3.", []map[string]any{{"team_id": 3.0}}},
+		{"name substring", ConvAssignCmd{ID: 4521, Agent: "grace"}, "assigned to agent 9.", []map[string]any{{"assignee_id": 9.0}}},
+		{"email prefix", ConvAssignCmd{ID: 4521, Agent: "adam@"}, "assigned to agent 8.", []map[string]any{{"assignee_id": 8.0}}},
+		{"me from cached user", ConvAssignCmd{ID: 4521, Agent: "me"}, "assigned to agent 7.", []map[string]any{{"assignee_id": 7.0}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			env := newCmdEnv(t, routes)
 			cmd := tc.cmd
 			assertContains(t, env.mustRun("text", false, cmd.Run), tc.wantOut)
-			body := env.bodies[assign]
-			if body["assignee_id"] != tc.wantAgent || body["team_id"] != tc.wantTeam {
-				t.Fatalf("assign body = %#v, want assignee %v team %v", body, tc.wantAgent, tc.wantTeam)
+			if got := env.history[assign]; !reflect.DeepEqual(got, tc.wantBodies) {
+				t.Fatalf("assign bodies = %v, want %v", got, tc.wantBodies)
 			}
 		})
 	}

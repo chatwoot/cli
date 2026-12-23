@@ -65,9 +65,7 @@ func runConvWrite(t *testing.T, cli *CLI, run func(app *App) error) string {
 	}))
 	defer server.Close()
 
-	if err := config.Save(&config.Config{BaseURL: server.URL, AccountID: 1}); err != nil {
-		t.Fatalf("config.Save: %v", err)
-	}
+	saveTestConfig(t, config.Account{BaseURL: server.URL, ID: 1})
 
 	stdout, err := os.CreateTemp(t.TempDir(), "stdout")
 	if err != nil {

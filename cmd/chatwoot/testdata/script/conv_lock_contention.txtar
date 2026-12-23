@@ -1,5 +1,5 @@
 # Hold the lock for conversation 123 in a separate process.
-exec hold-conv-lock 123 ready release &
+exec hold-conv-lock $CHATWOOT_URL 1 123 ready release &
 wait-file ready
 
 # A second process mutating conversation 123 fails fast without hitting the server.

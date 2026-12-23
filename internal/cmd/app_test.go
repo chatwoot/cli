@@ -334,6 +334,9 @@ func TestTargetNotice(t *testing.T) {
 		{other, "api <path>", CLI{}, ""},           // GET
 		{other, "api <path>", CLI{Api: ApiCmd{Data: "{}"}}, "→ acme"},
 		{other, "api <path>", CLI{Api: ApiCmd{Method: "delete"}}, "→ acme"},
+		{other, "hc upload <file>", CLI{}, "→ acme"},
+		{def, "hc upload <file>", CLI{}, ""},
+		{other, "hc articles", CLI{}, ""},
 	}
 	for _, tc := range cases {
 		if got := TargetNotice(tc.app, tc.command, &tc.cli); got != tc.want {
