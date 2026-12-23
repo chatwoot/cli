@@ -36,6 +36,11 @@ Who an email reply goes to.
 - `ReplyRecipients()` — port of `getRecipients` in chatwoot/utils, the rules the dashboard uses for To, CC and BCC
 - `MessagesService.LastEmail()` — the email those rules read. Pages back through the conversation to find it
 
+### uploads.go
+File uploads.
+- `UploadsService.Create()` — sends one file as multipart, with a longer timeout than other requests
+- API mutation: `POST /accounts/{id}/upload`, returns `file_url` and `blob_id`
+
 ### contacts.go
 Contact/customer data.
 - `Contact` struct (basic fields: name, email, phone)

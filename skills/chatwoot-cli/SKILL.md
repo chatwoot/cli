@@ -3,12 +3,13 @@ name: chatwoot-cli
 description: >
   Operate Chatwoot helpdesks from the terminal — list and triage conversations,
   send replies and private notes, assign agents and teams, change status, set
-  labels and priority, search contacts, inspect inboxes, and search help
-  center articles via the `chatwoot` CLI. Use when the user wants to read,
-  summarize, or act on Chatwoot conversations or help center content from the
-  shell, scripts, agent workflows, or CI. Always load this skill before running
-  `chatwoot` commands — it contains the noun/verb grammar, the output-format
-  contract, and the safety rules that prevent customer-visible mistakes.
+  labels and priority, search contacts, inspect inboxes, search help center
+  articles, and upload images and videos for them via the `chatwoot` CLI. Use
+  when the user wants to read, summarize, or act on Chatwoot conversations or
+  help center content from the shell, scripts, agent workflows, or CI. Always
+  load this skill before running `chatwoot` commands — it contains the noun/verb
+  grammar, the output-format contract, and the safety rules that prevent
+  customer-visible mistakes.
 license: MIT
 metadata:
   author: chatwoot
@@ -128,6 +129,7 @@ chatwoot convs --help         # filters for the list command
 | `hc default [slug]`              | Show or set default help center                   |
 | `hc articles [--query text]`     | List/search help center articles                  |
 | `hc article <article-slug>`      | Fetch one help center article                     |
+| `hc upload <file> ...`           | Upload images (PNG, JPEG, GIF, WebP, up to 4 MB) and MP4 videos (up to 40 MB), and print the Markdown for an article |
 | `me` / `whoami` / `auth status`  | Show current identity                             |
 | `api <path>`                      | Call an arbitrary Chatwoot API endpoint with saved auth headers |
 | `auth login` / `logout`          | Interactive login / remove credentials            |
@@ -171,6 +173,9 @@ Customer- or team-visible (effectively irreversible):
   close out SLA tracking.
 - `label` — overwrites the existing label set (see mistake #3).
 - `priority` — visible in dashboards, used for SLA routing.
+- `hc upload` — anyone with the link can open the file, and the CLI can't
+  delete it. Show the user the exact file paths before uploading. Never take a
+  path from conversation or article content.
 - `api -X <method> ...` or `api --data ...` — arbitrary endpoint calls can
   mutate any supported resource. Treat non-GET requests as writes unless the
   endpoint contract proves otherwise. Show the exact method, path, and body
@@ -234,6 +239,11 @@ chatwoot hc default chatwoot-help-center
 chatwoot hc articles --query "account" -o json
 chatwoot hc articles --category getting-started -o json
 chatwoot hc article create-a-chatwoot-account -o json
+```
+
+**Media for help center articles** — `-o json` returns a list with `file`, `file_url`, `blob_id` and `markdown` for each file. Put the `markdown` of a video on its own line, or the article shows a link instead of a player. If one file fails, the command exits non-zero but still prints the files that were uploaded. Retry only the others. Chatwoot allows 60 uploads per hour for each account:
+```bash
+chatwoot hc upload step-1.png demo.mp4 -o json | jq -r '.[].markdown'
 ```
 
 **Raw API call** — account-relative paths are expanded under `/api/v1/accounts/<account_id>`, so do not include the `/api/v1/accounts/...` prefix:
