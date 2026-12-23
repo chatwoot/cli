@@ -2,11 +2,14 @@ package sdk
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strconv"
 	"testing"
 )
 
-// These tests mirror test/email.test.ts in chatwoot/utils, which covers the
+// The TestReplyRecipients tests mirror test/email.test.ts in chatwoot/utils, which covers the
 // getRecipients helper the dashboard uses. Keep the names and cases in sync.
 
 const (
@@ -302,4 +305,155 @@ func TestReplyRecipients_ContactWithoutEmail(t *testing.T) {
 
 	outgoing := createOutgoingEmail(t, emailFields{to: nullList})
 	assertEqual(t, "to", ReplyRecipients(outgoing, "", inboxEmail, forwardToEmail).To, nil)
+}
+
+const messagesPageSize = 20
+
+// newMessagesClient serves messages the way Chatwoot does: the latest 20
+// before the given ID, oldest first. It records the before value of each call.
+func newMessagesClient(t *testing.T, messages []map[string]any) (*Client, *[]string) {
+	t.Helper()
+	calls := &[]string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/accounts/1/conversations/42/messages" {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		before := r.URL.Query().Get("before")
+		*calls = append(*calls, before)
+
+		page := []map[string]any{}
+		for _, msg := range messages {
+			if limit, err := strconv.Atoi(before); err != nil || msg["id"].(int) < limit {
+				page = append(page, msg)
+			}
+		}
+		page = page[max(0, len(page)-messagesPageSize):]
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{}, "payload": page})
+	}))
+	t.Cleanup(server.Close)
+	return NewClient(server.URL, "token", 1), calls
+}
+
+func incomingPayload(id int, from string) map[string]any {
+	return map[string]any{
+		"id":                 id,
+		"message_type":       0,
+		"content_attributes": map[string]any{"email": map[string]any{"from": []string{from}}},
+	}
+}
+
+func outgoingPayload(id int, attrs map[string]any) map[string]any {
+	return map[string]any{"id": id, "message_type": 1, "content_attributes": attrs}
+}
+
+func activityPayload(id int) map[string]any {
+	return map[string]any{"id": id, "message_type": 2, "content_attributes": map[string]any{}}
+}
+
+func TestLastEmail(t *testing.T) {
+	sent := map[string]any{"to_emails": []string{"sender@example.com"}}
+	note := outgoingPayload(2, sent)
+	note["private"] = true
+	template := outgoingPayload(2, sent)
+	template["message_type"] = 3
+
+	tests := []struct {
+		name     string
+		messages []map[string]any
+		wantID   int // 0 means no email
+	}{
+		{"no messages", nil, 0},
+		{"incoming email", []map[string]any{incomingPayload(1, "a@example.com"), incomingPayload(2, "b@example.com")}, 2},
+		{"outgoing email", []map[string]any{incomingPayload(1, "a@example.com"), outgoingPayload(2, sent)}, 2},
+		{"outgoing email with only cc", []map[string]any{
+			incomingPayload(1, "a@example.com"),
+			outgoingPayload(2, map[string]any{"to_emails": []string{}, "cc_emails": []string{"cc@example.com"}}),
+		}, 2},
+		{"outgoing email with only bcc", []map[string]any{
+			incomingPayload(1, "a@example.com"),
+			outgoingPayload(2, map[string]any{"to_emails": []string{}, "bcc_emails": []string{"bcc@example.com"}}),
+		}, 2},
+		{"skips private notes", []map[string]any{incomingPayload(1, "a@example.com"), note}, 1},
+		{"skips activity messages", []map[string]any{incomingPayload(1, "a@example.com"), activityPayload(2)}, 1},
+		{"skips template messages", []map[string]any{incomingPayload(1, "a@example.com"), template}, 1},
+		{"skips forwarded messages", []map[string]any{
+			incomingPayload(1, "a@example.com"),
+			outgoingPayload(2, map[string]any{"to_emails": []string{"vendor@example.com"}, "forwarded_message_id": 1}),
+		}, 1},
+		{"skips outgoing messages without recipients", []map[string]any{
+			incomingPayload(1, "a@example.com"),
+			outgoingPayload(2, map[string]any{"to_emails": []string{}, "cc_emails": []string{}, "bcc_emails": []string{}}),
+		}, 1},
+		{"skips deleted incoming emails", []map[string]any{
+			incomingPayload(1, "a@example.com"),
+			{"id": 2, "message_type": 0, "content_attributes": map[string]any{"deleted": true}},
+		}, 1},
+		{"only messages without recipients", []map[string]any{outgoingPayload(1, map[string]any{}), activityPayload(2)}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, _ := newMessagesClient(t, tt.messages)
+			got, err := client.Messages(42).LastEmail()
+			if err != nil {
+				t.Fatal(err)
+			}
+			gotID := 0
+			if got != nil {
+				gotID = got.ID
+			}
+			if gotID != tt.wantID {
+				t.Errorf("LastEmail() = message %d, want %d", gotID, tt.wantID)
+			}
+		})
+	}
+}
+
+func TestLastEmail_Paging(t *testing.T) {
+	messages := []map[string]any{incomingPayload(100, "a@example.com")}
+	for id := 101; id <= 145; id++ {
+		messages = append(messages, activityPayload(id))
+	}
+
+	t.Run("pages back until it finds an email", func(t *testing.T) {
+		client, calls := newMessagesClient(t, messages)
+		got, err := client.Messages(42).LastEmail()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == nil || got.ID != 100 {
+			t.Errorf("LastEmail() = %+v, want message 100", got)
+		}
+		assertEqual(t, "before", *calls, []string{"", "126", "106"})
+	})
+
+	t.Run("stops on the page that has an email", func(t *testing.T) {
+		client, calls := newMessagesClient(t, append(slices.Clone(messages), incomingPayload(146, "b@example.com")))
+		if _, err := client.Messages(42).LastEmail(); err != nil {
+			t.Fatal(err)
+		}
+		assertEqual(t, "before", *calls, []string{""})
+	})
+
+	t.Run("stops at the start of the conversation", func(t *testing.T) {
+		client, calls := newMessagesClient(t, messages[1:])
+		got, err := client.Messages(42).LastEmail()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != nil {
+			t.Errorf("LastEmail() = message %d, want none", got.ID)
+		}
+		assertEqual(t, "before", *calls, []string{"", "126", "106", "101"})
+	})
+}
+
+func TestLastEmail_ReturnsAPIErrors(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(server.Close)
+	if _, err := NewClient(server.URL, "token", 1).Messages(42).LastEmail(); err == nil {
+		t.Error("LastEmail() returned no error for a failed request")
+	}
 }

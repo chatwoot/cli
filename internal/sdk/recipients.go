@@ -6,7 +6,10 @@ import (
 	"strings"
 )
 
-const messageTypeIncoming = 0
+const (
+	messageTypeIncoming = 0
+	messageTypeOutgoing = 1
+)
 
 // replyAddressPattern matches the reply+<conversation uuid>@ addresses that
 // Chatwoot generates to receive replies.
@@ -70,6 +73,49 @@ func ReplyRecipients(lastEmail *Message, conversationContact, inboxEmail, forwar
 	})
 
 	return Recipients{To: uniqueEmails(to), CC: uniqueEmails(cc), BCC: uniqueEmails(bcc)}
+}
+
+// LastEmail returns the email that decides who a reply goes to, or nil if the
+// conversation has none. It pages back until it finds one.
+func (s *MessagesService) LastEmail() (*Message, error) {
+	beforeID := 0
+	for {
+		resp, err := s.List(beforeID)
+		if err != nil {
+			return nil, err
+		}
+		if len(resp.Payload) == 0 {
+			return nil, nil
+		}
+		for _, msg := range slices.Backward(resp.Payload) {
+			if msg.decidesRecipients() {
+				return &msg, nil
+			}
+		}
+		// Pages are ordered by time, so the first message may not have the
+		// lowest ID.
+		beforeID = slices.MinFunc(resp.Payload, func(a, b Message) int { return a.ID - b.ID }).ID
+	}
+}
+
+// decidesRecipients follows getLastEmailInSelectedChat in the dashboard, which
+// ignores private notes and forwarded emails. It also ignores messages without
+// recipients. Those are deleted messages, and replies sent through the API
+// without to_emails.
+func (m *Message) decidesRecipients() bool {
+	if m.Private || m.ContentAttributes["forwarded_message_id"] != nil {
+		return false
+	}
+	switch m.MessageType {
+	case messageTypeIncoming:
+		email, _ := m.ContentAttributes["email"].(map[string]interface{})
+		return len(emailList(email["from"])) > 0
+	case messageTypeOutgoing:
+		return slices.ContainsFunc([]string{"to_emails", "cc_emails", "bcc_emails"}, func(key string) bool {
+			return len(emailList(m.ContentAttributes[key])) > 0
+		})
+	}
+	return false
 }
 
 // emailList reads a list of addresses from decoded JSON.

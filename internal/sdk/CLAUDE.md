@@ -31,6 +31,11 @@ Message history and compose.
 - API query: `GET /accounts/{id}/conversations/{id}/messages`
 - API mutation: `POST /accounts/{id}/conversations/{id}/messages`
 
+### recipients.go
+Who an email reply goes to.
+- `ReplyRecipients()` — port of `getRecipients` in chatwoot/utils, the rules the dashboard uses for To, CC and BCC
+- `MessagesService.LastEmail()` — the email those rules read. Pages back through the conversation to find it
+
 ### contacts.go
 Contact/customer data.
 - `Contact` struct (basic fields: name, email, phone)
