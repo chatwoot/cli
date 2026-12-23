@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `-o json` now works on commands that change a conversation (`reply`, `resolve`, `open`, `pending`, `snooze`, `assign`, `unassign`, `label`, `priority`). They printed plain text before, so a pipe to `jq` failed after the change was already made. ([#61](https://github.com/chatwoot/cli/issues/61))
+- `conv <id> assign --agent X --team Y` now sets both. Chatwoot ignored the team when both were sent in one request, but the CLI said both were assigned.
 
 ## [0.7.0] - 2026-09-25
 

@@ -169,12 +169,25 @@ type AssignRequest struct {
 // Assign updates the conversation's assignee and/or team. Pass a nil
 // assigneeID to leave the agent assignment untouched (e.g. team-only
 // assignment). Pass a pointer to 0 to explicitly unassign the agent.
+//
+// Chatwoot ignores team_id when a request also has assignee_id, so setting both
+// takes two requests. The team goes first because a team change can replace the
+// assignee.
 func (s *ConversationsService) Assign(id int, assigneeID *int, teamID int) (*User, error) {
-	body := AssignRequest{
-		AssigneeID: assigneeID,
-		TeamID:     teamID,
+	if assigneeID == nil || teamID == 0 {
+		return s.assign(id, AssignRequest{AssigneeID: assigneeID, TeamID: teamID})
 	}
+	if _, err := s.assign(id, AssignRequest{TeamID: teamID}); err != nil {
+		return nil, err
+	}
+	user, err := s.assign(id, AssignRequest{AssigneeID: assigneeID})
+	if err != nil {
+		return nil, fmt.Errorf("team %d was assigned, but agent %d was not: %w", teamID, *assigneeID, err)
+	}
+	return user, nil
+}
 
+func (s *ConversationsService) assign(id int, body AssignRequest) (*User, error) {
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
