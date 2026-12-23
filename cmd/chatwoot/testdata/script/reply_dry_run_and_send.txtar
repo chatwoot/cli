@@ -1,0 +1,21 @@
+# Dry-run calculates email recipients without sending a POST request.
+exec chatwoot conv 123 reply 'Hello' --dry-run
+stdout 'To:\s+sender@example\.com'
+stdout 'CC:\s+cc@example\.com, teammate@example\.com, contact@example\.com'
+! stdout 'support@example\.com'
+stdout 'Dry run, nothing was sent\.'
+! grep '^POST ' $CHATWOOT_LOG
+
+# Dry-run JSON output exposes recipient arrays.
+exec chatwoot conv 123 reply 'Hello' --dry-run -o json
+stdout '"dry_run": true'
+stdout '"to_emails": \['
+
+# Real send posts the message and prints message ID in quiet mode.
+exec chatwoot conv 123 reply 'Hello' -q
+stdout '^901$'
+grep '^POST /api/v1/accounts/1/conversations/123/messages$' $CHATWOOT_LOG
+
+# Conflicting flags fail fast before hitting the server.
+! exec chatwoot conv 123 reply 'Secret' --private --to a@b.com
+stderr 'private'

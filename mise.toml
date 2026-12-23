@@ -27,3 +27,10 @@ run = "go tool cover -html=coverage.out"
 [tasks."sdk:update-swagger"]
 description = "Update the pinned Chatwoot application Swagger snapshot"
 run = "curl -fL https://raw.githubusercontent.com/chatwoot/chatwoot/develop/swagger/tag_groups/application_swagger.json -o internal/sdk/testdata/application_swagger.json"
+
+[tasks.fuzz]
+description = "Run native fuzz targets for sanitization and redaction"
+run = """
+go test -fuzz=FuzzSanitizeText -fuzztime=15s ./internal/output
+go test -fuzz=FuzzRedactSensitiveJSON -fuzztime=15s ./internal/sdk
+"""

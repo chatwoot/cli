@@ -1,0 +1,30 @@
+# Text output strips ANSI escape sequences.
+exec chatwoot convs
+stdout 'Alice'
+! stdout '\x1b'
+stdout '123'
+stdout '124'
+
+# Quiet mode prints only IDs.
+exec chatwoot convs -q
+cmp stdout want_ids.txt
+
+# CSV output neutralizes formula-like cells.
+exec chatwoot convs -o csv
+stdout '\x27=SUM\(A1:A2\)'
+
+# JSON output preserves full API payload.
+exec chatwoot convs -o json
+stdout '"id": 123'
+stdout '"id": 124'
+
+# ID-first and verb-first forms behave identically.
+exec chatwoot conv 123 resolve
+stdout 'Conversation 123 -> resolved\.'
+
+exec chatwoot conv resolve 123 -q
+stdout '^123$'
+
+-- want_ids.txt --
+123
+124

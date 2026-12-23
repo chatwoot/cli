@@ -1,0 +1,32 @@
+# Invalid media is rejected before any upload request is sent.
+mkmedia png shot.png
+mkmedia mp4 demo.MP4
+mkmedia invalid bad.png
+! exec chatwoot hc upload shot.png bad.png
+stderr 'can''t be uploaded'
+! exists $CHATWOOT_LOG
+
+# api reads JSON body from stdin (@-) and forwards custom headers.
+stdin body.json
+exec chatwoot api -X PATCH -H 'X-Custom: ok' -d @- /custom/echo
+stdout '"method": "PATCH"'
+stdout '"x_custom": "ok"'
+stdout '"priority": "urgent"'
+
+# api rejects absolute URLs.
+! exec chatwoot api https://evil.example/api/v1/profile
+stderr 'absolute URLs are not supported'
+
+# Valid hc upload emits image and lowercase .mp4 video markdown.
+exec chatwoot hc upload shot.png demo.MP4
+stdout '!\[shot\]\(https://example\.test/blobs/shot\.png\)'
+stdout '\[demo\.mp4\]\(https://example\.test/blobs/demo\.mp4\)'
+
+# Partial failure reports finished uploads to stdout and returns non-zero.
+mkmedia png rejected.png
+! exec chatwoot hc upload shot.png rejected.png -o json
+stderr 'uploaded 1 of 2 files'
+stdout '"file_url": "https://example\.test/blobs/shot\.png"'
+
+-- body.json --
+{"priority":"urgent"}

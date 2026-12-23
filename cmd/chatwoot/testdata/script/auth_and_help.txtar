@@ -1,0 +1,26 @@
+# Help output uses id-first grammar.
+exec chatwoot --help
+stdout '<id> reply'
+
+# Save server config, then remove it to test unauthenticated behavior.
+cp $HOME/.chatwoot/config.yaml saved_config.yaml
+rm $HOME/.chatwoot/config.yaml
+env CHATWOOT_API_KEY=
+exec chatwoot version
+stdout .
+
+# Missing config fails cleanly without touching keyring or server.
+! exec chatwoot convs
+stderr 'not authenticated'
+! exists $CHATWOOT_LOG
+
+# me reports not logged in cleanly and exits 0.
+exec chatwoot me
+stdout 'Not logged in'
+
+# Restore config and env token to verify authenticated me output.
+cp saved_config.yaml $HOME/.chatwoot/config.yaml
+env CHATWOOT_API_KEY=e2e-test-token
+exec chatwoot me
+stdout 'Ada Lovelace'
+stdout 'Credential:\s+environment'

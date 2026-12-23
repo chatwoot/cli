@@ -1,0 +1,16 @@
+# Hold the lock for conversation 123 in a separate process.
+exec hold-conv-lock 123 ready release &
+wait-file ready
+
+# A second process mutating conversation 123 fails fast without hitting the server.
+! exec chatwoot conv 123 reply 'hi'
+stderr 'already running on this conversation'
+! exists $CHATWOOT_LOG
+
+# Release the lock and verify conversation 123 now succeeds.
+cp empty release
+wait
+exec chatwoot conv 123 reply 'hi' -q
+stdout '^901$'
+
+-- empty --
