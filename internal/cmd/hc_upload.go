@@ -88,7 +88,7 @@ func printUploads(printer *output.Printer, uploaded []uploadedFile) {
 	case printer.Quiet || printer.Format == "csv":
 		rows := make([][]string, 0, len(uploaded))
 		for _, u := range uploaded {
-			rows = append(rows, []string{u.FileURL, u.File, u.BlobID, u.Markdown})
+			rows = append(rows, []string{u.FileURL, u.File, string(u.BlobID), u.Markdown})
 		}
 		printer.PrintTable([]string{"URL", "File", "Blob ID", "Markdown"}, rows)
 	case printer.Format == "json":

@@ -2,6 +2,7 @@ package sdk
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -21,7 +22,24 @@ type UploadsService struct {
 // Upload is a stored file. Anyone with FileURL can open it.
 type Upload struct {
 	FileURL string `json:"file_url"`
-	BlobID  string `json:"blob_id"`
+	BlobID  BlobID `json:"blob_id"`
+}
+
+// BlobID is a string from Chatwoot v4.9.0 on, and a number before that.
+type BlobID string
+
+func (id *BlobID) UnmarshalJSON(data []byte) error {
+	var text string
+	if json.Unmarshal(data, &text) == nil {
+		*id = BlobID(text)
+		return nil
+	}
+	var number json.Number
+	if err := json.Unmarshal(data, &number); err != nil {
+		return err
+	}
+	*id = BlobID(number)
+	return nil
 }
 
 // Create uploads one file. The server checks neither its type nor its size.

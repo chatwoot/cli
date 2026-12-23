@@ -46,6 +46,23 @@ func TestUploadSendsFileAsMultipart(t *testing.T) {
 	}
 }
 
+// Chatwoot before v4.9.0 returns the blob ID as a number. Failing to read it
+// would lose the URL of a file that is already stored.
+func TestUploadReadsNumericBlobID(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"file_url":"https://example.test/a.png","blob_key":"key","blob_id":12345678}`))
+	}))
+	t.Cleanup(server.Close)
+
+	upload, err := NewClient(server.URL, "token", 7).Uploads().Create("a.png", "image/png", strings.NewReader("x"))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if upload.FileURL != "https://example.test/a.png" || upload.BlobID != "12345678" {
+		t.Fatalf("upload = %#v", upload)
+	}
+}
+
 func TestUploadOutlastsTheUsualRequestTimeout(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(150 * time.Millisecond)
