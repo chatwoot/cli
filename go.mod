@@ -1,6 +1,6 @@
 module github.com/chatwoot/cli
 
-go 1.26.12
+go 1.27.5
 
 require (
 	github.com/alecthomas/kong v1.17.0
