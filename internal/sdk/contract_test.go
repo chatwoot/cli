@@ -413,6 +413,8 @@ func validateContractRequest(t *testing.T, r *http.Request) *openapi3filter.Requ
 		Route:      route,
 		Options: &openapi3filter.Options{
 			AuthenticationFunc: openapi3filter.NoopAuthenticationFunc,
+			// Keep the request as the SDK sent it, without the spec's default query params.
+			SkipSettingDefaults: true,
 		},
 	}
 	if err := openapi3filter.ValidateRequest(context.Background(), input); err != nil {

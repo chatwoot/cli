@@ -205,10 +205,6 @@ type UpdatePriorityRequest struct {
 
 // UpdatePriority sets the conversation priority. Accepted values:
 // "urgent", "high", "medium", "low". Pass "" to clear (sends JSON null).
-//
-// Note: Chatwoot's swagger spec also lists "none" as a valid enum value, but
-// the live toggle_priority endpoint returns 500 when sent literally. Sending
-// null clears the priority cleanly.
 func (s *ConversationsService) UpdatePriority(id int, priority string) error {
 	req := UpdatePriorityRequest{}
 	if priority != "" {
