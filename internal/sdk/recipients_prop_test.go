@@ -184,10 +184,10 @@ func TestReplyRecipientsProperties(t *testing.T) {
 			}
 		}
 
-		// 6. BCC filtering mirrors chatwoot/utils (exact equality for contact,
-		// inboxEmail, and forwardToEmail; regex for reply+<uuid>@ addresses).
+		// 6. BCC leaves out the contact, the inbox's own addresses in any case,
+		// and reply+<uuid>@ addresses.
 		for _, email := range got.BCC {
-			if email == contact || email == inbox || email == forward || replyAddressPattern.MatchString(email) {
+			if strings.EqualFold(email, contact) || strings.EqualFold(email, inbox) || strings.EqualFold(email, forward) || replyAddressPattern.MatchString(email) {
 				t.Fatalf("BCC leaked excluded address %q (contact=%q inbox=%q forward=%q)", email, contact, inbox, forward)
 			}
 		}

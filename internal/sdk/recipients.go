@@ -66,9 +66,9 @@ func ReplyRecipients(lastEmail *Message, conversationContact, inboxEmail, forwar
 			replyAddressPattern.MatchString(email)
 	})
 	bcc = slices.DeleteFunc(bcc, func(email string) bool {
-		return email == conversationContact ||
-			email == inboxEmail ||
-			email == forwardToEmail ||
+		return strings.EqualFold(email, conversationContact) ||
+			strings.EqualFold(email, inboxEmail) ||
+			strings.EqualFold(email, forwardToEmail) ||
 			replyAddressPattern.MatchString(email)
 	})
 

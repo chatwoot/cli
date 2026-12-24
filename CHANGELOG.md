@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `chatwoot hc upload <file> ...` uploads images and MP4 videos for help center articles and prints the Markdown for each one. It supports `-o json`, `-o csv` and `-q` (URLs only). ([#46](https://github.com/chatwoot/cli/issues/46))
 
+### Fixed
+
+- `conv <id> reply` no longer adds the inbox's own address or the contact to BCC when the last email wrote it in a different case. ([#66](https://github.com/chatwoot/cli/issues/66))
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
