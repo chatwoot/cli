@@ -295,6 +295,23 @@ func TestReplyRecipients_ComplexScenarios(t *testing.T) {
 	})
 }
 
+// These cases are not in the TypeScript tests. getRecipients in chatwoot/utils
+// still compares BCC addresses by exact case.
+func TestReplyRecipients_BCCIgnoresCase(t *testing.T) {
+	bcc := []string{"INBOX@EXAMPLE.COM", "ForwardTo@Example.com", "Contact@Example.com", "Other@Example.com"}
+	want := []string{"Other@Example.com"}
+
+	t.Run("incoming email", func(t *testing.T) {
+		result := getRecipients(createIncomingEmail(t, emailFields{from: []string{"sender@example.com"}, bcc: bcc}))
+		assertEqual(t, "bcc", result.BCC, want)
+	})
+
+	t.Run("outgoing email", func(t *testing.T) {
+		result := getRecipients(createOutgoingEmail(t, emailFields{to: []string{"recipient@example.com"}, bcc: bcc}))
+		assertEqual(t, "bcc", result.BCC, want)
+	})
+}
+
 // This case is not in the TypeScript tests. A contact without an email must
 // not add a blank recipient.
 func TestReplyRecipients_ContactWithoutEmail(t *testing.T) {

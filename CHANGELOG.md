@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `conv <id> reply` on an email inbox no longer hangs when the server keeps returning the same page of messages. It fails without sending the reply. ([#67](https://github.com/chatwoot/cli/issues/67))
+- `conv <id> reply` no longer adds the inbox's own address or the contact to BCC when the last email wrote it in a different case. ([#66](https://github.com/chatwoot/cli/issues/66))
 
 ## [0.8.0] - 2026-12-23
 
