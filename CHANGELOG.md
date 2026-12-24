@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `chatwoot hc upload <file> ...` uploads images and MP4 videos for help center articles and prints the Markdown for each one. It supports `-o json`, `-o csv` and `-q` (URLs only). ([#46](https://github.com/chatwoot/cli/issues/46))
 
+### Fixed
+
+- `conv <id> reply` on an email inbox no longer hangs when the server keeps returning the same page of messages. It fails without sending the reply. ([#67](https://github.com/chatwoot/cli/issues/67))
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

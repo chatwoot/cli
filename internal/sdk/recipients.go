@@ -1,6 +1,7 @@
 package sdk
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -94,7 +95,14 @@ func (s *MessagesService) LastEmail() (*Message, error) {
 		}
 		// Pages are ordered by time, so the first message may not have the
 		// lowest ID.
-		beforeID = slices.MinFunc(resp.Payload, func(a, b Message) int { return a.ID - b.ID }).ID
+		nextBeforeID := slices.MinFunc(resp.Payload, func(a, b Message) int { return a.ID - b.ID }).ID
+		// List ignores IDs below 1, and a server that ignores before sends the
+		// same page again. Both would loop forever. Return an error, because nil
+		// means the conversation has no email.
+		if nextBeforeID <= 0 || (beforeID > 0 && nextBeforeID >= beforeID) {
+			return nil, fmt.Errorf("could not load older messages: the server returned an unexpected message ID %d", nextBeforeID)
+		}
+		beforeID = nextBeforeID
 	}
 }
 
