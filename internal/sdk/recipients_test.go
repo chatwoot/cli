@@ -474,3 +474,39 @@ func TestLastEmail_ReturnsAPIErrors(t *testing.T) {
 		t.Error("LastEmail() returned no error for a failed request")
 	}
 }
+
+// A server or proxy that sends the wrong page must not keep LastEmail paging.
+func TestLastEmail_StopsWhenPagingMakesNoProgress(t *testing.T) {
+	const maxCalls = 5
+
+	tests := []struct {
+		name      string
+		messageID int
+		wantCalls []string
+	}{
+		{"server ignores before", 100, []string{"", "100"}},
+		{"message ID is zero", 0, []string{""}},
+		{"message ID is negative", -1, []string{""}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var calls []string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls = append(calls, r.URL.Query().Get("before"))
+				page := []map[string]any{activityPayload(tt.messageID)}
+				// An empty page ends the loop, so a missing guard fails the test instead of hanging it.
+				if len(calls) >= maxCalls {
+					page = nil
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{}, "payload": page})
+			}))
+			t.Cleanup(server.Close)
+
+			if _, err := NewClient(server.URL, "token", 1).Messages(42).LastEmail(); err == nil {
+				t.Error("LastEmail() returned no error when paging made no progress")
+			}
+			assertEqual(t, "before", calls, tt.wantCalls)
+		})
+	}
+}
