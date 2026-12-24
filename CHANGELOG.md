@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Added
 
 - `chatwoot hc upload <file> ...` uploads images and MP4 videos for help center articles and prints the Markdown for each one. It supports `-o json`, `-o csv` and `-q` (URLs only). ([#46](https://github.com/chatwoot/cli/issues/46))
@@ -154,7 +156,8 @@ First release. A CLI for Chatwoot that reads and writes the same Chatwoot API yo
 
 Install with `curl -fsSL https://chwt.app/install-cli | sh`, then `chatwoot auth login`.
 
-[Unreleased]: https://github.com/chatwoot/cli/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/chatwoot/cli/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/chatwoot/cli/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chatwoot/cli/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chatwoot/cli/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/chatwoot/cli/compare/v0.6.0...v0.6.1
