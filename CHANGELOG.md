@@ -7,18 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 
-- `chatwoot update` updates the CLI to the latest release. It verifies the checksum before it replaces the program, and works on macOS, Linux and Windows. It supports `-o json`.
-- The CLI checks GitHub for a new release once a day and prints a line after the command if there is one. It does this only in a terminal, and not with `-o json`, `-o csv`, `-q` or in CI. Set `CHATWOOT_NO_UPDATE_CHECK=1` to turn it off.
+- `chatwoot update` updates the CLI to the latest release. It verifies the checksum before it replaces the program, and works on macOS, Linux and Windows. It supports `-o json`. ([#72](https://github.com/chatwoot/cli/pull/72))
+- The CLI checks GitHub for a new release once a day and prints a line after the command if there is one. It does this only in a terminal, and not with `-o json`, `-o csv`, `-q` or in CI. Set `CHATWOOT_NO_UPDATE_CHECK=1` to turn it off. ([#72](https://github.com/chatwoot/cli/pull/72))
 
 ### Changed
 
-- `chatwoot version --check` tells you to run `chatwoot update`. It no longer uses the GitHub API, which limits requests per IP address.
+- `chatwoot version --check` tells you to run `chatwoot update`. It no longer uses the GitHub API, which limits requests per IP address. ([#72](https://github.com/chatwoot/cli/pull/72))
 
 ### Fixed
 
-- `chatwoot version --check` no longer reports an update when your version is newer than the latest release.
+- `chatwoot version --check` no longer reports an update when your version is newer than the latest release. ([#72](https://github.com/chatwoot/cli/pull/72))
 
 ## [0.8.2] - 2026-12-26
 
@@ -180,7 +182,8 @@ First release. A CLI for Chatwoot that reads and writes the same Chatwoot API yo
 
 Install with `curl -fsSL https://chwt.app/install-cli | sh`, then `chatwoot auth login`.
 
-[Unreleased]: https://github.com/chatwoot/cli/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/chatwoot/cli/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/chatwoot/cli/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/chatwoot/cli/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/chatwoot/cli/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chatwoot/cli/compare/v0.7.0...v0.8.0
