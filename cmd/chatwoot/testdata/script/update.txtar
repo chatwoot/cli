@@ -1,0 +1,7 @@
+# update needs no login. A dev build refuses to replace itself.
+rm $HOME/.chatwoot/config.yaml
+! exec chatwoot update
+stderr 'dev build'
+! stdout .
+! exists $CHATWOOT_LOG
+! exists $HOME/.chatwoot/update-check.json

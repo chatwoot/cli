@@ -12,6 +12,14 @@ curl -fsSL https://chwt.app/install-cli | sh
 
 For a specific version or Windows, see the [install docs](https://developers.chatwoot.com/cli#install).
 
+To update to the latest release:
+
+```bash
+chatwoot update
+```
+
+In a terminal, the CLI checks GitHub for a new release once a day and prints a line if there is one. Set `CHATWOOT_NO_UPDATE_CHECK=1` to turn this off.
+
 ## Setup
 
 ```bash

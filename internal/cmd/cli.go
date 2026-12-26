@@ -44,6 +44,7 @@ type CLI struct {
 
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell completion setup."`
 	Version    VersionCmd                `cmd:"" help:"Print the CLI version."`
+	Update     UpdateCmd                 `cmd:"" help:"Update the CLI to the latest release."`
 
 	VersionFlag kong.VersionFlag `name:"version" help:"Print the CLI version."`
 }
