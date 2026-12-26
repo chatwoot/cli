@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-26
+
+### Added
+
+- `convs` and `conv <id>` include `snoozed_until` with `-o json`, as a Unix timestamp like the other times. ([#71](https://github.com/chatwoot/cli/pull/71))
+
+### Changed
+
+- `conv <id> snooze --help` lists the date formats for `--until`, and says that dates are in UTC unless they have an offset. ([#71](https://github.com/chatwoot/cli/pull/71))
+- The agent skill asks for confirmation before public replies, `resolve`, uploads, raw API writes and bulk changes. Other changes run when you ask for them. Run `npx skills add chatwoot/cli` to update the skill. ([#71](https://github.com/chatwoot/cli/pull/71))
+
 ## [0.8.1] - 2026-12-24
 
 ### Added
@@ -156,7 +167,8 @@ First release. A CLI for Chatwoot that reads and writes the same Chatwoot API yo
 
 Install with `curl -fsSL https://chwt.app/install-cli | sh`, then `chatwoot auth login`.
 
-[Unreleased]: https://github.com/chatwoot/cli/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/chatwoot/cli/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/chatwoot/cli/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/chatwoot/cli/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chatwoot/cli/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chatwoot/cli/compare/v0.6.1...v0.7.0

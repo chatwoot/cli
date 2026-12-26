@@ -1,6 +1,7 @@
 package sdk
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -85,5 +86,33 @@ func TestAssignFailsWhenAgentIsUnknown(t *testing.T) {
 				t.Errorf("error = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestConversationSnoozedUntilIsUnixSeconds(t *testing.T) {
+	cases := map[string]string{
+		`{"snoozed_until":"2026-12-28T03:30:00.000Z"}`:      `1798428600`,
+		`{"snoozed_until":"2026-12-28T09:00:00.000+05:30"}`: `1798428600`,
+		`{"snoozed_until":1798428600}`:                      `1798428600`,
+		`{"snoozed_until":null}`:                            `null`,
+		`{}`:                                                `null`,
+	}
+	for in, want := range cases {
+		var conv Conversation
+		if err := json.Unmarshal([]byte(in), &conv); err != nil {
+			t.Errorf("%s: %v", in, err)
+			continue
+		}
+		out, err := json.Marshal(conv)
+		if err != nil {
+			t.Fatalf("Marshal: %v", err)
+		}
+		var got map[string]json.RawMessage
+		if err := json.Unmarshal(out, &got); err != nil {
+			t.Fatalf("Unmarshal: %v", err)
+		}
+		if string(got["snoozed_until"]) != want {
+			t.Errorf("%s: got snoozed_until %s, want %s", in, got["snoozed_until"], want)
+		}
 	}
 }

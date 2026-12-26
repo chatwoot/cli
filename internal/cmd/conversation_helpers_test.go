@@ -66,6 +66,27 @@ func TestParseSnoozeUntil(t *testing.T) {
 		}
 	})
 
+	t.Run("dates are in UTC unless they have an offset", func(t *testing.T) {
+		original := time.Local
+		time.Local = time.FixedZone("IST", 5*60*60+30*60)
+		defer func() { time.Local = original }()
+
+		for in, want := range map[string]time.Time{
+			"2030-01-31":                time.Date(2030, 1, 31, 0, 0, 0, 0, time.UTC),
+			"2030-01-31T09:00":          time.Date(2030, 1, 31, 9, 0, 0, 0, time.UTC),
+			"2030-01-31T09:00:00+05:30": time.Date(2030, 1, 31, 3, 30, 0, 0, time.UTC),
+		} {
+			ts, err := parseSnoozeUntil(in)
+			if err != nil {
+				t.Errorf("%s: unexpected error: %v", in, err)
+				continue
+			}
+			if ts != want.Unix() {
+				t.Errorf("%s: got %s, want %s", in, time.Unix(ts, 0).UTC(), want)
+			}
+		}
+	})
+
 	t.Run("invalid", func(t *testing.T) {
 		if _, err := parseSnoozeUntil("not-a-time"); err == nil {
 			t.Fatal("expected error for invalid input")

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 type ConversationsService struct {
@@ -25,10 +26,27 @@ type Conversation struct {
 	LastActivityAt       int64                  `json:"last_activity_at"`
 	ContactLastSeenAt    int64                  `json:"contact_last_seen_at"`
 	AgentLastSeenAt      int64                  `json:"agent_last_seen_at"`
+	SnoozedUntil         *UnixTime              `json:"snoozed_until"`
 	Meta                 ConversationMeta       `json:"meta"`
 	Labels               []string               `json:"labels"`
 	AdditionalAttributes map[string]interface{} `json:"additional_attributes"`
 	Messages             []Message              `json:"messages"`
+}
+
+// UnixTime is a time in Unix seconds. It also reads ISO 8601 strings, because
+// Chatwoot returns snoozed_until as a string while its API spec says number.
+type UnixTime int64
+
+func (u *UnixTime) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		var t time.Time
+		if err := json.Unmarshal(data, &t); err != nil {
+			return err
+		}
+		*u = UnixTime(t.Unix())
+		return nil
+	}
+	return json.Unmarshal(data, (*int64)(u))
 }
 
 type ConversationMeta struct {
