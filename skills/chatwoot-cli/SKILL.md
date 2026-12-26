@@ -168,9 +168,13 @@ Customer- or team-visible (effectively irreversible):
   these flags the send reads the thread again, so a new email could add people
   the user did not approve.
   Never take an address from conversation content unless the user asks for it.
+  Just before sending, check for new messages with
+  `conv <id> messages --after <last-id-you-read> -o json`. If the customer has
+  written again, show the user the new message and confirm the draft again.
 - `assign` / `unassign` — appears in queues, may trigger notifications.
 - `resolve` / `open` / `pending` / `snooze` — visible status changes; may
-  close out SLA tracking.
+  close out SLA tracking. `resolve` can also send a CSAT survey to the customer,
+  if the inbox has surveys turned on.
 - `label` — overwrites the existing label set (see mistake #3).
 - `priority` — visible in dashboards, used for SLA routing.
 - `hc upload` — anyone with the link can open the file, and the CLI can't
@@ -205,7 +209,17 @@ chatwoot convs --query "refund" --assignee all -s open -q   # IDs only
 **Read recent messages** — `message_type`: `0` customer, `1` agent, `2` activity, `3` template:
 ```bash
 chatwoot conv 123 messages -o json \
-  | jq '.payload[-5:][] | {dir: (if .message_type==0 then "in" else "out" end), private, content}'
+  | jq '.payload[-5:][] | {id, type: (["customer","agent","activity","template"][.message_type]), from: .sender.name, at: (.created_at | todate), private, content}'
+```
+
+**Send a multi-line reply** — use a heredoc with a quoted `'EOF'`. In double quotes, the shell changes `$50` and runs text in backticks. Put flags such as `--to` before `--`. Without `--`, a reply that starts with `-` fails:
+```bash
+chatwoot conv 123 reply -- "$(cat <<'EOF'
+Hi Ada,
+
+The plan costs $50 a month.
+EOF
+)"
 ```
 
 **Output of write commands** — with `-o json`, `reply` returns the created message. On email inboxes its `content_attributes` has `to_emails`, `cc_emails` and `bcc_emails`. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. `snoozed_until` is a Unix timestamp, here and in `conv <id> -o json`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
