@@ -50,6 +50,7 @@ chatwoot conv 123 reply "internal note" --private
 chatwoot conv 123 reply "Looking into it" --dry-run    # Email inboxes: show who it would go to
 chatwoot conv 123 reply "Looking into it" --to a@example.com --cc b@example.com,c@example.com
 chatwoot conv 123 resolve                      # Or: open, pending, snooze
+chatwoot conv 123 snooze --until 2030-01-31T09:00:00+05:30    # Or: 24h, 7d. Dates without an offset are UTC
 chatwoot conv 123 assign --agent me            # Or: --agent alice, --agent 42, --team 7
 chatwoot conv 123 label billing,urgent
 chatwoot conv 123 priority urgent              # urgent | high | medium | low | none

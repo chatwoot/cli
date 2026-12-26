@@ -304,7 +304,7 @@ func (c *ConvPendingCmd) Run(app *App) error {
 
 type ConvSnoozeCmd struct {
 	ID    int    `arg:"" help:"Conversation ID."`
-	Until string `help:"Snooze duration (e.g. 24h, 7d) or absolute date (2006-01-02). Omit to snooze until next reply."`
+	Until string `help:"Duration (24h, 7d), date (2030-01-31, midnight) or date with time (2030-01-31T09:00). Dates are in UTC unless you add an offset (2030-01-31T09:00:00+05:30). Omit to snooze until next reply."`
 }
 
 func (c *ConvSnoozeCmd) Run(app *App) error {

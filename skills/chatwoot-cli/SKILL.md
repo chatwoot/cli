@@ -115,7 +115,7 @@ chatwoot convs --help         # filters for the list command
 | `conv <id> resolve`              | Mark resolved                                     |
 | `conv <id> open`                 | Set status to open                                |
 | `conv <id> pending`              | Set status to pending                             |
-| `conv <id> snooze [--until X]`   | Snooze (default: until next reply)                |
+| `conv <id> snooze [--until X]`   | Snooze (default: until next reply). `--until` takes a duration (`24h`, `7d`), a date (`2030-01-31`, midnight) or a date with time (`2030-01-31T09:00`). Dates are in UTC unless they have an offset. See "Snooze until a date" below |
 | `conv <id> assign`               | Assign `--agent` and/or `--team`                  |
 | `conv <id> unassign`             | Remove the assignee                               |
 | `conv <id> label <a,b,c>`        | **Replace** labels with this set                  |
@@ -147,7 +147,7 @@ chatwoot convs --help         # filters for the list command
 | 5 | **Ambiguous `--agent <name>`** | `assign --agent <name>` matches a case-insensitive **substring** — risky when names overlap. Prefer agent IDs in scripts; run `chatwoot agents -o json` first to resolve. |
 | 6 | **`-l a -l b` as repeated flags** | Labels are comma-separated on a single flag: `-l a,b`. Repeating the flag won't merge them. |
 | 7 | **Assuming list = all** | List commands return one page. Inspect `meta` in `-o json` (and use `-p N` to advance) before assuming completeness. |
-| 8 | **Snooze without `--until` is not "forever"** | Bare `snooze` snoozes until the customer's next reply, not indefinitely. Pass `--until 7d` or an absolute date for a fixed window. |
+| 8 | **Snooze without `--until` is not "forever"** | Bare `snooze` snoozes until the customer's next reply, not indefinitely. Pass `--until 7d` or a date with an offset, such as `--until 2030-01-31T09:00:00+05:30`, for a fixed window. |
 | 9 | **Running `auth login` in a script** | Interactive only — fails in non-TTY contexts. Use `CHATWOOT_API_KEY` plus the saved `~/.chatwoot/config.yaml` (or `-a` to override account). |
 
 ## Safety — customer-visible writes
@@ -208,10 +208,15 @@ chatwoot conv 123 messages -o json \
   | jq '.payload[-5:][] | {dir: (if .message_type==0 then "in" else "out" end), private, content}'
 ```
 
-**Output of write commands** — with `-o json`, `reply` returns the created message. On email inboxes its `content_attributes` has `to_emails`, `cc_emails` and `bcc_emails`. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
+**Output of write commands** — with `-o json`, `reply` returns the created message. On email inboxes its `content_attributes` has `to_emails`, `cc_emails` and `bcc_emails`. The other verbs return the conversation `id` and the fields they set: `status` and `snoozed_until`, `assignee_id`, `team_id`, `labels`, or `priority`. `snoozed_until` is a Unix timestamp, here and in `conv <id> -o json`. CLI 0.7.0 and older print plain text here even with `-o json`, so do not pipe their writes to `jq`. If a pipe fails after a write, the write may have succeeded: read the conversation before you retry.
 ```bash
 chatwoot conv 123 reply "hi" -o json | jq '{id, content, private}'
 chatwoot conv 123 snooze --until 7d -o json | jq '{status, snoozed_until}'
+```
+
+**Snooze until a date** — a date without an offset is read as **UTC**, so `2030-01-31T09:00` is 14:30 in India. Always pass the user's offset for that date, and include the seconds, or the CLI rejects it. The CLI accepts past times, so check that the time is in the future. The text output shows the time in the local timezone of the machine:
+```bash
+chatwoot conv 123 snooze --until 2030-01-31T09:00:00+05:30 -o json | jq '{status, until: (.snoozed_until | todate)}'   # todate prints UTC
 ```
 
 **Append a label** (`label` replaces — fetch first, then merge). `set -o pipefail` is required so a failed fetch surfaces instead of silently producing an empty `$existing`, which would clear every label on the next line:
