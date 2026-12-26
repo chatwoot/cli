@@ -29,6 +29,7 @@ archives:
     formats: [tar.gz]
     # Names match what `uname -s`/`uname -m` produce so install.sh can map
     # platform → asset directly: chatwoot_0.1.0_Darwin_arm64.tar.gz, etc.
+    # `chatwoot update` builds the same names in internal/update.
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_
       {{- if eq .Os "darwin" }}Darwin

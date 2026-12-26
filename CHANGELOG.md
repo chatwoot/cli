@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `chatwoot update` updates the CLI to the latest release. It verifies the checksum before it replaces the program, and works on macOS, Linux and Windows. It supports `-o json`.
+- The CLI checks GitHub for a new release once a day and prints a line after the command if there is one. It does this only in a terminal, and not with `-o json`, `-o csv`, `-q` or in CI. Set `CHATWOOT_NO_UPDATE_CHECK=1` to turn it off.
+
+### Changed
+
+- `chatwoot version --check` tells you to run `chatwoot update`. It no longer uses the GitHub API, which limits requests per IP address.
+
+### Fixed
+
+- `chatwoot version --check` no longer reports an update when your version is newer than the latest release.
+
 ## [0.8.2] - 2026-12-26
 
 ### Added

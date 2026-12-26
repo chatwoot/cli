@@ -134,6 +134,8 @@ chatwoot convs --help         # filters for the list command
 | `auth login` / `logout`          | Interactive login / remove credentials            |
 | `config path` / `config view`    | Inspect config file location and contents         |
 | `completion <shell>`             | Print shell-completion script                     |
+| `version --check`                | Check if there is a newer release. Run this if a documented command or flag is missing |
+| `update`                         | Update the CLI to the latest release. Run it only when the user asks |
 
 ## Common Mistakes
 

@@ -19,6 +19,7 @@ Test with Go tests and mock HTTP servers. A production build acts on real conver
 - `internal/config`: config file, and API key in the OS keyring
 - `internal/lock`: lock per conversation
 - `internal/output`: text, JSON, CSV and quiet output
+- `internal/update`: release lookup, `chatwoot update` and the daily check
 
 ## Conventions
 

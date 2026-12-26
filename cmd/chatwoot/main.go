@@ -65,7 +65,8 @@ func main() {
 		strings.HasPrefix(cmdStr, "completion") ||
 		cmdStr == "me" ||
 		cmdStr == "whoami" ||
-		cmdStr == "version"
+		cmdStr == "version" ||
+		cmdStr == "update"
 
 	app, err := cmd.NewApp(&cli, skipAuth, version)
 	if err != nil {
@@ -73,8 +74,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := ctx.Run(app); err != nil {
+	notice := cmd.StartUpdateNotice(&cli, version, cmdStr)
+	err = ctx.Run(app)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+	}
+	notice.Finish(os.Stderr)
+	if err != nil {
 		os.Exit(1)
 	}
 }

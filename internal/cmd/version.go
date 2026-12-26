@@ -1,14 +1,15 @@
 package cmd
 
 import (
-	"encoding/json"
+	"context"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
+
+	"github.com/chatwoot/cli/internal/update"
 )
 
-const latestReleaseURL = "https://api.github.com/repos/chatwoot/cli/releases/latest"
+const versionCheckTimeout = 10 * time.Second
 
 // VersionCmd is `chatwoot version` — prints the CLI version. Equivalent to
 // the `--version` flag, exposed as a subcommand for discoverability.
@@ -17,76 +18,36 @@ type VersionCmd struct {
 }
 
 func (c *VersionCmd) Run(app *App) error {
-	v := app.Version
-	if v == "" {
-		v = "dev"
-	}
 	if !c.Check {
-		_, err := fmt.Fprintln(app.Printer.Writer, v)
+		_, err := fmt.Fprintln(app.Printer.Writer, app.Version)
 		return err
 	}
+	return checkVersion(app, update.GitHub)
+}
 
-	latest, err := fetchLatestRelease(latestReleaseURL)
+func checkVersion(app *App, source update.Source) error {
+	ctx, cancel := context.WithTimeout(context.Background(), versionCheckTimeout)
+	defer cancel()
+	latest, err := source.Latest(ctx)
 	if err != nil {
 		return fmt.Errorf("check failed: %w", err)
 	}
 
-	var b strings.Builder
-	fmt.Fprintf(&b, "chatwoot %s\n", displayVersion(v))
-	fmt.Fprintf(&b, "Latest: %s\n\n", displayVersion(latest))
+	status := "Up to date."
 	switch {
-	case v == "dev":
-		b.WriteString("Running a dev build.\n")
-	case normalizeVersion(v) == normalizeVersion(latest):
-		b.WriteString("Up to date.\n")
-	default:
-		b.WriteString("Update available.\n")
-		b.WriteString("  curl -fsSL https://chwt.app/install-cli | sh\n")
+	case isDevBuild(app.Version):
+		status = "Running a dev build."
+	case update.IsNewer(latest, app.Version):
+		status = "Update available. Run chatwoot update"
 	}
-	_, err = fmt.Fprint(app.Printer.Writer, b.String())
+	_, err = fmt.Fprintf(app.Printer.Writer, "chatwoot %s\nLatest: %s\n\n%s\n",
+		displayVersion(app.Version), displayVersion(latest), status)
 	return err
 }
 
 func displayVersion(v string) string {
-	if v == "dev" || v == "" {
+	if !update.IsRelease(v) {
 		return v
 	}
-	if strings.HasPrefix(v, "v") {
-		return v
-	}
-	return "v" + v
-}
-
-func fetchLatestRelease(url string) (string, error) {
-	client := &http.Client{Timeout: 10 * time.Second}
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("GitHub API returned %s", resp.Status)
-	}
-
-	var body struct {
-		TagName string `json:"tag_name"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return "", err
-	}
-	if body.TagName == "" {
-		return "", fmt.Errorf("no tag_name in response")
-	}
-	return body.TagName, nil
-}
-
-func normalizeVersion(v string) string {
-	return strings.TrimPrefix(strings.TrimSpace(v), "v")
+	return "v" + strings.TrimPrefix(v, "v")
 }
