@@ -248,6 +248,7 @@ chatwoot conv 123 label "${existing:+$existing,}billing"
 **Bulk via `-q | xargs`:**
 ```bash
 chatwoot convs -l spam -q | xargs -I{} chatwoot conv {} resolve
+chatwoot convs --assignee all -l vip,billing -q   # any of the listed labels
 ```
 
 **Chain contact → conversations:**

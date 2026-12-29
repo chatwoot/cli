@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `chatwoot convs -l vip,billing` now filters by every listed label. The CLI sends them as one comma-separated `labels` value, so the server no longer keeps only the last label.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
