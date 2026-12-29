@@ -51,6 +51,7 @@ The CLI uses a simple noun grammar:
 chatwoot convs                                 # Open conversations assigned to you
 chatwoot convs --assignee all --inbox 5        # All conversations in inbox 5
 chatwoot convs --query "refund"                # Search by message content
+chatwoot convs --assignee all -l vip,billing   # Conversations labelled vip or billing
 
 chatwoot conv 123                              # View
 chatwoot conv 123 reply "Looking into it"
