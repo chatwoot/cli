@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -127,8 +128,10 @@ func (s *ConversationsService) List(opts ListOptions) (*ConversationsListRespons
 	if opts.Page > 0 {
 		params.Set("page", strconv.Itoa(opts.Page))
 	}
-	for _, label := range opts.Labels {
-		params.Add("labels", label)
+	if len(opts.Labels) > 0 {
+		// Rails keeps only the last value of a repeated labels key.
+		// A comma-separated value is read as a list.
+		params.Set("labels", strings.Join(opts.Labels, ","))
 	}
 
 	var resp ConversationsListResponse

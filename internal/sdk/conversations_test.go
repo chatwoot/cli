@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"strings"
 	"testing"
@@ -114,5 +115,32 @@ func TestConversationSnoozedUntilIsUnixSeconds(t *testing.T) {
 		if string(got["snoozed_until"]) != want {
 			t.Errorf("%s: got snoozed_until %s, want %s", in, got["snoozed_until"], want)
 		}
+	}
+}
+
+func TestListSendsMultipleLabelsAsOneCommaSeparatedValue(t *testing.T) {
+	var rawQuery string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rawQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"data":{"meta":{},"payload":[]}}`)
+	}))
+	defer server.Close()
+
+	_, err := NewClient(server.URL, "token", 1).Conversations().List(ListOptions{
+		Labels: []string{"vip", "billing"},
+	})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	values, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		t.Fatalf("parse query %q: %v", rawQuery, err)
+	}
+	if got := values["labels"]; len(got) != 1 || got[0] != "vip,billing" {
+		t.Errorf("labels query = %v (raw %q), want one value %q", got, rawQuery, "vip,billing")
+	}
+	if strings.Contains(rawQuery, "labels[]") {
+		t.Errorf("raw query %q uses labels[]", rawQuery)
 	}
 }

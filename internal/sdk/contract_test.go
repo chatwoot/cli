@@ -86,7 +86,7 @@ func TestConversationsListContract(t *testing.T) {
 			"q":             {"refund"},
 			"inbox_id":      {"2"},
 			"team_id":       {"3"},
-			"labels":        {"vip", "billing"},
+			"labels":        {"vip,billing"},
 			"page":          {"4"},
 		})
 		if got := r.URL.Query()["labels[]"]; len(got) > 0 {
