@@ -115,7 +115,7 @@ jobs:
 
       - name: golangci-lint
         # v9 defaults to golangci-lint v2.x, which supports recent Go (1.25+).
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: latest
           args: --timeout=5m
